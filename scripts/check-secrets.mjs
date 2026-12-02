@@ -2,8 +2,9 @@
 // foi parar no código ou nos arquivos .env. Roda sozinho antes do "npm run build".
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-const root = new URL('..', import.meta.url).pathname
+const root = fileURLToPath(new URL('..', import.meta.url))
 const problems = []
 
 function jwtRole(token) {
