@@ -2,19 +2,27 @@ import { Navigate, useOutletContext } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { useApp } from '../data/AppData'
 import { useBalances, type Balance } from '../data/balances'
+import { PeriodBar } from '../components/PeriodBar'
+import { Categorias } from './Categorias'
+import { Orcamentos } from './Orcamentos'
+import { Comprovantes } from './Comprovantes'
+import { Historico } from './Historico'
+import { Lancamentos } from './Lancamentos'
+import { Painel } from './Painel'
 import { ACCENTS } from '../lib/look'
-import { formatBRL, sumBRL } from '../lib/money'
+import { formatBRL } from '../lib/money'
 import { PHASE, SCOPE_LABEL, type Scope } from '../layout/nav'
 
 type Ctx = { scope: Scope | null; screen: string; title: string | null }
 
-function Header({ title, pill }: { title: string; pill: string }) {
+function Header({ title, pill, period }: { title: string; pill: string; period: boolean }) {
   return (
     <header style={{ display: 'flex', flexWrap: 'wrap', gap: 12, justifyContent: 'space-between', alignItems: 'flex-end' }}>
       <div>
         <h1 style={{ margin: '0 0 6px', fontFamily: 'Sora, sans-serif', fontSize: 24 }}>{title}</h1>
         <span className="pill">{pill}</span>
       </div>
+      {period && <PeriodBar />}
     </header>
   )
 }
@@ -59,62 +67,6 @@ function Loaded({ children }: { children: (rows: Balance[]) => React.ReactNode }
   if (q.isPending) return <section className="card mut" role="status">Carregando…</section>
   if (q.isError) return <section className="card err" role="alert">Não consegui carregar as contas. Atualize a página e tente de novo.</section>
   return <>{children(q.data)}</>
-}
-
-function Painel({ env }: { env: 'PF' | 'PJ' }) {
-  return (
-    <>
-      {env === 'PJ' && <PjNotice />}
-      <Loaded>
-        {(all) => {
-          const rows = all.filter((a) => a.environment === env)
-          return (
-            <>
-              <section className="hero">
-                <div style={{ color: '#F4F4F5' }}>Saldo nas contas</div>
-                <div className="val" style={{ fontFamily: 'Sora, sans-serif', fontSize: 36, fontWeight: 700 }}>
-                  {formatBRL(sumBRL(rows.map((r) => r.balance)))}
-                </div>
-                <div style={{ color: '#F4F4F5' }}>Sem lançamentos ainda. O painel completo chega na fase 2.</div>
-              </section>
-              <Accounts rows={rows} />
-            </>
-          )
-        }}
-      </Loaded>
-    </>
-  )
-}
-
-function Consolidado() {
-  return (
-    <Loaded>
-      {(rows) => {
-        const pf = rows.filter((r) => r.environment === 'PF')
-        const pj = rows.filter((r) => r.environment === 'PJ')
-        return (
-          <>
-            <section className="hero">
-              <div style={{ color: '#F4F4F5' }}>Saldo nas contas (PF + PJ)</div>
-              <div className="val" style={{ fontFamily: 'Sora, sans-serif', fontSize: 36, fontWeight: 700 }}>
-                {formatBRL(sumBRL(rows.map((r) => r.balance)))}
-              </div>
-            </section>
-            <section className="grid">
-              <div className="card" style={{ borderTop: '3px solid var(--c1)' }}>
-                <div className="mut">Pessoa Física</div>
-                <div className="big">{formatBRL(sumBRL(pf.map((r) => r.balance)))}</div>
-              </div>
-              <div className="card" style={{ borderTop: '3px solid var(--c2)' }}>
-                <div className="mut">Pessoa Jurídica</div>
-                <div className="big">{formatBRL(sumBRL(pj.map((r) => r.balance)))}</div>
-              </div>
-            </section>
-          </>
-        )
-      }}
-    </Loaded>
-  )
 }
 
 function Config() {
@@ -174,28 +126,41 @@ export function ScreenRouter() {
 
   const pill = scope === 'geral' ? (screen === 'consolidado' ? 'PF + PJ' : 'Geral') : SCOPE_LABEL[scope]
   let body: React.ReactNode
+  let period = false
   if (scope === 'geral') {
-    body = screen === 'consolidado' ? <Consolidado /> : screen === 'config' ? <Config /> : <Soon phase={PHASE[screen]} />
+    period = screen === 'consolidado'
+    body = screen === 'consolidado' ? <Painel env={null} /> : screen === 'config' ? <Config /> : screen === 'historico' ? <Historico env={null} /> : <Soon phase={PHASE[screen]} />
   } else {
     const env = scope === 'pf' ? 'PF' : 'PJ'
-    body =
+    period = screen === 'painel'
+    const content =
       screen === 'painel' ? (
         <Painel env={env} />
+      ) : screen === 'lancamentos' ? (
+        <Lancamentos env={env} />
+      ) : screen === 'historico' ? (
+        <Historico env={env} />
+      ) : screen === 'comprovantes' ? (
+        <Comprovantes env={env} />
+      ) : screen === 'orcamentos' ? (
+        <Orcamentos env={env} />
+      ) : screen === 'categorias' ? (
+        <Categorias env={env} />
       ) : screen === 'contas' ? (
-        <>
-          {env === 'PJ' && <PjNotice />}
-          <Loaded>{(rows) => <Accounts rows={rows.filter((r) => r.environment === env)} />}</Loaded>
-        </>
+        <Loaded>{(rows) => <Accounts rows={rows.filter((r) => r.environment === env)} />}</Loaded>
       ) : (
-        <>
-          {env === 'PJ' && <PjNotice />}
-          <Soon phase={PHASE[screen]} />
-        </>
+        <Soon phase={PHASE[screen]} />
       )
+    body = (
+      <>
+        {env === 'PJ' && <PjNotice />}
+        {content}
+      </>
+    )
   }
   return (
     <div className="page">
-      <Header title={screen === 'consolidado' ? 'Visão consolidada' : title} pill={pill} />
+      <Header title={screen === 'consolidado' ? 'Visão consolidada' : title} pill={pill} period={period} />
       {body}
     </div>
   )

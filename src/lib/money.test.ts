@@ -20,3 +20,21 @@ describe('sumBRL', () => {
     expect(sumBRL([])).toBe(0)
   })
 })
+
+import { centsToNumeric, parseBRL, toInputText } from './money'
+
+describe('parseBRL', () => {
+  it('lê valores digitados no padrão brasileiro', () => {
+    expect(parseBRL('150')).toBe(15000)
+    expect(parseBRL('150,5')).toBe(15050)
+    expect(parseBRL('1.500,00')).toBe(150000)
+    expect(parseBRL(' 0,01 ')).toBe(1)
+  })
+  it('recusa o que não é valor', () => {
+    for (const bad of ['', 'abc', '1,234', '1.5', '-5', '1..000,00', '12,345']) expect(parseBRL(bad)).toBeNull()
+  })
+  it('converte para o banco e de volta', () => {
+    expect(centsToNumeric(28640)).toBe('286.40')
+    expect(toInputText('286.4')).toBe('286,40')
+  })
+})

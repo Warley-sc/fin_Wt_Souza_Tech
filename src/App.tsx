@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider, useAuth } from './auth/AuthProvider'
 import { AppDataProvider } from './data/AppData'
+import { PeriodProvider } from './data/PeriodContext'
 import { configured } from './lib/supabase'
 import { lookClass, readCachedLook } from './lib/look'
 import { Shell } from './layout/Shell'
@@ -24,12 +25,14 @@ function Gate() {
   if (status === 'out') return <Login />
   return (
     <AppDataProvider>
-      <Routes>
-        <Route element={<Shell />}>
-          <Route path="/:scope/:screen" element={<ScreenRouter />} />
-          <Route path="*" element={<Navigate to="/pf/painel" replace />} />
-        </Route>
-      </Routes>
+      <PeriodProvider>
+        <Routes>
+          <Route element={<Shell />}>
+            <Route path="/:scope/:screen" element={<ScreenRouter />} />
+            <Route path="*" element={<Navigate to="/pf/painel" replace />} />
+          </Route>
+        </Routes>
+      </PeriodProvider>
     </AppDataProvider>
   )
 }

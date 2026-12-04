@@ -1,4 +1,4 @@
-# WT finanças · Fase 1 · Guia passo a passo
+# WT finanças · Guia passo a passo (fases 1 e 2)
 
 Este guia leva você do zero até o app abrindo no seu computador, ligado ao Supabase.
 Os nomes dos menus do Supabase podem mudar um pouco com o tempo; o caminho é o mesmo.
@@ -95,3 +95,78 @@ Cloudflare Pages (ou similar), site estático: comando de build `npm run build`,
 ## Se esquecer a senha
 
 Não há "esqueci minha senha" no app (é de uso só seu). Para trocar: Supabase > Authentication > Users > os três pontos do seu usuário > enviar link de recuperação ou definir nova senha.
+
+
+---
+
+# Fase 2 (parte 1): Lançamentos e Painel
+
+## O que chegou
+
+- **Lançamentos** (PF e CNPJ): novo, editar, duplicar, excluir (com confirmação), marcar como pago/recebido, busca, filtro e período.
+- **Receita, despesa e transferência.** Transferência entre PF e CNPJ cria um lançamento em cada lado, ligados; não é receita nem despesa.
+- **Painel** com receitas, despesas, quanto sobrou, saldo em contas, gráfico dos últimos 6 meses, gráfico por categoria e próximos vencimentos.
+- **Visão consolidada** (PF + CNPJ) com o mesmo painel.
+- Totais e saldos são calculados **no banco**. O saldo conta só o que já foi pago ou recebido; o pendente aparece nos totais do período e em "Próximos vencimentos".
+
+Ainda não existem (próximas entregas): orçamentos e categorias editáveis. Parcelas e cartão de crédito chegam na fase 3.
+
+## Como atualizar (passo a passo)
+
+### 1. Rodar o SQL novo no Supabase
+1. **SQL Editor > New query** (uma aba vazia).
+2. Abra `supabase/migrations/20261202000001_fase2_lancamentos.sql`, copie tudo, cole e clique em **Run**.
+3. O esperado é "Success. No rows returned". Rode **uma vez só**: se rodar de novo, aparece "already exists" e nada é estragado.
+
+### 2. Atualizar os arquivos do app
+1. Extraia o novo `wt-financas.zip` numa pasta qualquer.
+2. Copie o **conteúdo** da pasta `wt-financas` e cole por cima da pasta do seu projeto, aceitando substituir os arquivos. O seu `.env` e a pasta `node_modules` não vêm no zip, então continuam como estão.
+3. No terminal, na pasta do projeto: `npm install` (rápido; só confirma que está tudo instalado) e depois `npm run dev`.
+
+### 3. Testar
+1. Entre no app. Em **Pessoa Física > Lançamentos**, clique em **+ Novo lançamento**.
+2. Crie uma despesa (ex.: Mercado, R$ 50,00) e uma receita. O **Painel** muda e o **saldo da conta** acompanha.
+3. Crie uma despesa como **Pendente** (em "Mais opções"). Ela entra em "Próximos vencimentos" e **não mexe no saldo** até você clicar em **Marcar pago**.
+4. Crie uma **Transferência** da Conta corrente (PF) para a Conta do negócio (PJ). O saldo cai na PF e sobe na PJ; o total consolidado não muda.
+5. Confira a Visão consolidada (Menu > Geral).
+
+Se aparecer "Falta rodar o SQL da fase 2", o passo 1 não foi feito.
+
+
+# Fase 2 (parte 2): Histórico, Comprovantes e exportação CSV
+
+## O que chegou
+
+- **Histórico** (PF, PJ e Geral): ver por **Semana, Mês, Ano ou Calendário**, com receitas, despesas e resultado do período. Cada lançamento abre com detalhes, comprovantes e as mesmas ações dos Lançamentos.
+- **Apagar todos do período**: pede para digitar APAGAR. Apaga também os comprovantes.
+- **Exportar CSV**: abre direto no Excel ou Google Planilhas (acentos, vírgula decimal, datas DD/MM/AAAA).
+- **Comprovantes**: no formulário do lançamento, escolha foto (PNG/JPEG) ou PDF até 2 MB. Fotos são reduzidas antes de enviar. Ficam num espaço **privado**, só seu. A tela **Comprovantes** mostra a galeria.
+
+## Como atualizar (2 passos)
+
+### 1. Rodar o SQL novo, uma vez
+1. No Supabase: **SQL Editor > New query** (aba vazia).
+2. Abra `supabase/migrations/20261202000002_fase2_comprovantes.sql`, copie tudo, cole e clique em **Run**. Esperado: "Success. No rows returned".
+
+### 2. Copiar os arquivos
+Extraia o zip e copie o **conteúdo** da pasta `wt-financas` por cima do projeto, aceitando substituir. Não precisa `npm install` (nada novo foi instalado). Depois: `npm run dev`.
+
+### Testar
+1. **Lançamentos > Novo lançamento**, escolha um arquivo em "Comprovante" e salve. Abra o lançamento (⋯): a miniatura aparece.
+2. **Comprovantes** mostra a galeria. **Histórico > Exportar CSV** baixa a planilha.
+
+Se aparecer "Falta rodar um SQL da fase 2", o passo 1 não foi feito.
+
+# Fase 2 (parte 3): Orçamentos e Categorias
+
+## O que chegou
+
+- **Orçamentos** (PF e CNPJ): defina um limite mensal por categoria. A barra mostra quanto já foi gasto no mês (inclui pendentes; subcategorias somam na principal): verde até 80%, rosa de 80% a 100%, vermelho se estourar. O limite vale para todos os meses.
+- **Categorias**: criar, renomear, desativar/reativar e apagar. Categoria com lançamentos ou subcategorias não pode ser apagada, só desativada (o histórico continua intacto). Um nível de subcategoria.
+
+## Como atualizar (2 passos)
+
+1. **SQL, uma vez:** Supabase > SQL Editor > New query (vazia). Cole o conteúdo de `supabase/migrations/20261204000001_fase2_orcamentos.sql` e clique em **Run** ("Success. No rows returned"). Se aparecer "already exists", ele já rodou: não rode de novo.
+2. **Arquivos:** extraia o zip e copie o conteúdo da pasta `wt-financas` por cima do projeto. Sem `npm install`. Depois `npm run dev`.
+
+Teste: Menu > Orçamentos > "Definir limite" em uma categoria. Menu > Categorias > crie uma nova.
