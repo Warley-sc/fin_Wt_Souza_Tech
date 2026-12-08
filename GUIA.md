@@ -170,3 +170,25 @@ Se aparecer "Falta rodar um SQL da fase 2", o passo 1 não foi feito.
 2. **Arquivos:** extraia o zip e copie o conteúdo da pasta `wt-financas` por cima do projeto. Sem `npm install`. Depois `npm run dev`.
 
 Teste: Menu > Orçamentos > "Definir limite" em uma categoria. Menu > Categorias > crie uma nova.
+
+# Fase 3 (parte 1): Cartão de crédito e compras parceladas
+
+## O que chegou
+
+- **Cartões e parcelas** (PF e CNPJ, no Menu): cadastre o cartão só com **nome, dia de fechamento e dia de vencimento**. Nunca digite número, validade nem CVV.
+- **Compra no cartão ou parcelada**: Lançamentos > Novo lançamento > Despesa > **Como foi pago**:
+  - *Cartão de crédito*: escolha o cartão e as parcelas. O app calcula a fatura em que cai cada parcela (compra até o dia do fechamento entra na fatura do mês).
+  - *Parcelado sem cartão*: PIX, boleto ou dinheiro em várias vezes. Você informa o vencimento da 1ª parcela.
+- **A compra conta inteira como despesa na data da compra.** As parcelas são valores a pagar. R$ 100 em 3x vira 33,34 + 33,33 + 33,33.
+- **Pagar a fatura** (ou as parcelas a pagar): em Cartões e parcelas, abra a fatura (⋯), clique em Pagar, escolha a conta e a data. Reduz a dívida e tira da conta. **Não é nova despesa.** Para desfazer: "Mostrar faturas pagas" > Desfazer pagamento.
+- O **Painel** mostra "Falta pagar em cartões e parcelas". O "Saldo nas contas" não inclui cartões.
+- Compra parcelada **não se edita**: se errar, apague (a compra e suas parcelas) e lance de novo. Compra com parcela paga só pode ser apagada depois de desfazer o pagamento.
+
+Ainda não existem: pagamento parcial de fatura, dívidas e empréstimos (próxima parte da fase 3).
+
+## Como atualizar (2 passos)
+
+1. **SQL, uma vez:** Supabase > SQL Editor > New query (vazia). Cole `supabase/migrations/20261205000001_fase3_cartoes_parcelas.sql` e clique em **Run** ("Success. No rows returned"). Se aparecer "already exists", já rodou: não repita. (A mensagem de "texto não existe mais" ao salvar a consulta pode ser ignorada.)
+2. **Arquivos:** extraia o zip e copie o conteúdo de `wt-financas` por cima do projeto. Sem `npm install`. Depois `npm run dev`.
+
+Teste: Cartões e parcelas > cadastre um cartão. Lance uma compra de R$ 100 em 3x no cartão. Veja as 3 parcelas na fatura e pague a primeira.

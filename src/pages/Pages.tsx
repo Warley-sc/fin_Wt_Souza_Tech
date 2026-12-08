@@ -1,8 +1,9 @@
 import { Navigate, useOutletContext } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { useApp } from '../data/AppData'
-import { useBalances, type Balance } from '../data/balances'
+import { ASSET_KINDS, useBalances, type Balance } from '../data/balances'
 import { PeriodBar } from '../components/PeriodBar'
+import { Cartoes } from './Cartoes'
 import { Categorias } from './Categorias'
 import { Orcamentos } from './Orcamentos'
 import { Comprovantes } from './Comprovantes'
@@ -146,8 +147,10 @@ export function ScreenRouter() {
         <Orcamentos env={env} />
       ) : screen === 'categorias' ? (
         <Categorias env={env} />
+      ) : screen === 'cartoes' ? (
+        <Cartoes env={env} />
       ) : screen === 'contas' ? (
-        <Loaded>{(rows) => <Accounts rows={rows.filter((r) => r.environment === env)} />}</Loaded>
+        <Loaded>{(rows) => <Accounts rows={rows.filter((r) => r.environment === env && ASSET_KINDS.includes(r.kind))} />}</Loaded>
       ) : (
         <Soon phase={PHASE[screen]} />
       )

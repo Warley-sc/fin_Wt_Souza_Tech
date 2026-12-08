@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useApp } from '../data/AppData'
-import { useBalances, type Env } from '../data/balances'
+import { ASSET_KINDS, DEBT_KINDS, useBalances, type Env } from '../data/balances'
 import { usePeriod } from '../data/PeriodContext'
 import { useReport, useUpcoming } from '../data/transactions'
 import { formatBRL, sumBRL } from '../lib/money'
@@ -46,7 +46,8 @@ export function Painel({ env }: { env: Env | null }) {
 
   const rows = report.data
   const mine = balances.data.filter((b) => !env || b.environment === env)
-  const bal = sumBRL(mine.map((b) => b.balance))
+  const bal = sumBRL(mine.filter((b) => ASSET_KINDS.includes(b.kind)).map((b) => b.balance))
+  const debt = -sumBRL(mine.filter((b) => DEBT_KINDS.includes(b.kind)).map((b) => b.balance))
   const totals = totalsFor(rows, period.months)
   const series = monthlySeries(rows, six)
   const max = Math.max(...series.flatMap((s) => [s.income, s.expense]), 1)
@@ -80,8 +81,8 @@ export function Painel({ env }: { env: Env | null }) {
     [totals.result >= 0 ? 'Sobrou no período' : 'Faltou no período', Math.abs(totals.result), 'var(--c2)'],
     ['Saldo em contas hoje', bal, 'var(--c1)'],
   ]
-  const pf = sumBRL(balances.data.filter((b) => b.environment === 'PF').map((b) => b.balance))
-  const pj = sumBRL(balances.data.filter((b) => b.environment === 'PJ').map((b) => b.balance))
+  const pf = sumBRL(balances.data.filter((b) => b.environment === 'PF' && ASSET_KINDS.includes(b.kind)).map((b) => b.balance))
+  const pj = sumBRL(balances.data.filter((b) => b.environment === 'PJ' && ASSET_KINDS.includes(b.kind)).map((b) => b.balance))
 
   return (
     <>
@@ -91,8 +92,13 @@ export function Painel({ env }: { env: Env | null }) {
           {formatBRL(bal)}
         </div>
         <div style={{ color: '#F4F4F5' }}>
-          Conta só o que já foi pago ou recebido. O patrimônio completo chega com investimentos e dívidas.
+          Conta só o que já foi pago ou recebido.
         </div>
+        {debt > 0 && (
+          <div style={{ color: '#F4F4F5', marginTop: 8 }}>
+            Falta pagar em cartões e parcelas: <strong className="val">{formatBRL(debt)}</strong>
+          </div>
+        )}
       </section>
 
       {env === null && (

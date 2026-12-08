@@ -7,7 +7,8 @@ export const ENV_SCREENS: Array<[string, string]> = [
   ['comprovantes', 'Comprovantes'],
   ['orcamentos', 'Orçamentos'],
   ['categorias', 'Categorias'],
-  ['contas', 'Contas e cartões'],
+  ['contas', 'Contas e carteiras'],
+  ['cartoes', 'Cartões e parcelas'],
   ['dividas', 'Dívidas'],
   ['investimentos', 'Investimentos'],
 ]

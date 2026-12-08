@@ -3,6 +3,11 @@ import { supabase } from '../lib/supabase'
 
 export type Env = 'PF' | 'PJ'
 export type Balance = { account_id: string; environment: Env; name: string; kind: string; balance: number }
+export type CardInfo = { id: string; environment: Env; name: string; closing_day: number | null; due_day: number | null; active: boolean }
+
+// Contas que têm dinheiro, e contas que guardam dívida (saldo negativo = quanto falta pagar).
+export const ASSET_KINDS = ['banco', 'poupanca', 'carteira', 'caixa', 'investimento']
+export const DEBT_KINDS = ['cartao', 'a_pagar', 'emprestimo']
 
 // Saldos calculados no banco, a partir das partidas. As contas internas do livro-razão ficam de fora.
 export function useBalances() {

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTxInstallments } from '../data/cards'
 import type { Tx } from '../data/transactions'
 import { useTxActions } from '../data/transactions'
 import { formatBRL } from '../lib/money'
@@ -22,6 +23,8 @@ export function TxRow({ t, open, onToggle, onEdit, onResult, showEnv = false }: 
   showEnv?: boolean
 }) {
   const actions = useTxActions()
+  const installs = useTxInstallments(open && t.kind === 'despesa' ? t.id : undefined)
+  const parcels = installs.data ?? []
   const [confirm, setConfirm] = useState(false)
   const transfer = t.kind === 'transferencia'
   const color = transfer ? 'var(--mut)' : t.kind === 'receita' ? 'var(--up)' : 'var(--down)'
@@ -72,15 +75,27 @@ export function TxRow({ t, open, onToggle, onEdit, onResult, showEnv = false }: 
       {open && (
         <div style={{ flexBasis: '100%' }}>
           <div className="mut">{detail}</div>
-          <TxReceipts txId={t.id} />
+          {parcels.length > 0 && (
+            <div style={{ marginTop: 10 }}>
+              <div className="mut" style={{ fontSize: 12, marginBottom: 4 }}>Parcelas · {parcels[0].account_name}</div>
+              {parcels.map((i) => (
+                <div key={i.id} style={{ display: 'flex', gap: 10, fontSize: 13 }}>
+                  <span style={{ flex: 1 }}>{i.number}/{i.total_count} · vence {fullDate(i.due_on)}</span>
+                  <span className="mut">{i.paid_on ? `paga em ${fullDate(i.paid_on)}` : 'em aberto'}</span>
+                  <strong>{formatBRL(i.amount)}</strong>
+                </div>
+              ))}
+            </div>
+          )}
+          <TxReceipts txId={t.id} addTo={t.environment} />
           <div className="chips" style={{ marginTop: 10 }}>
             {!transfer && t.status === 'pendente' && (
               <button className="btn" disabled={actions.pay.isPending} onClick={() => act(() => actions.pay.mutateAsync(t.id), t.kind === 'receita' ? 'Marcado como recebido.' : 'Marcado como pago.')}>
                 {t.kind === 'receita' ? 'Marcar recebido' : 'Marcar pago'}
               </button>
             )}
-            <button className="btn" onClick={() => onEdit(formFromTx(t))}>Editar</button>
-            <button className="btn" onClick={() => act(duplicate, 'Lançamento duplicado.')}>Duplicar</button>
+            {parcels.length === 0 && <button className="btn" onClick={() => onEdit(formFromTx(t))}>Editar</button>}
+            {parcels.length === 0 && <button className="btn" onClick={() => act(duplicate, 'Lançamento duplicado.')}>Duplicar</button>}
             <button className="btn" style={confirm ? { color: 'var(--down)', borderColor: 'var(--down)' } : undefined}
               onClick={() => (confirm ? act(() => actions.remove.mutateAsync(t.id), 'Lançamento excluído.') : setConfirm(true))}>
               {confirm ? 'Confirmar exclusão' : 'Excluir'}

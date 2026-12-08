@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { ACCEPT } from '../lib/image'
+import type { Env } from '../data/balances'
 import { useAttachmentActions, useSignedUrl, useTxAttachments, type Attachment } from '../data/attachments'
 
 const isPdf = (a: Pick<Attachment, 'mime_type'>) => a.mime_type === 'application/pdf'
@@ -30,18 +32,19 @@ export function Thumb({ a, onOpen }: { a: Pick<Attachment, 'path' | 'file_name' 
 }
 
 // Comprovantes de um lançamento. Com `editable`, mostra o botão de remover.
-export function TxReceipts({ txId, editable = false }: { txId: string; editable?: boolean }) {
+export function TxReceipts({ txId, editable = false, addTo }: { txId: string; editable?: boolean; addTo?: Env }) {
   const list = useTxAttachments(txId)
-  const { remove } = useAttachmentActions()
+  const { remove, upload } = useAttachmentActions()
+  const [sending, setSending] = useState(false)
   const [view, setView] = useState<Attachment | null>(null)
   const [error, setError] = useState('')
   const [asking, setAsking] = useState<string | null>(null)
-  if (!list.data?.length) return null
+  if (!list.data?.length && !addTo) return null
   return (
     <div style={{ marginTop: 10 }}>
-      <div className="mut" style={{ fontSize: 12, marginBottom: 6 }}>Comprovantes</div>
+      {Boolean(list.data?.length) && <div className="mut" style={{ fontSize: 12, marginBottom: 6 }}>Comprovantes</div>}
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-        {list.data.map((a) => (
+        {(list.data ?? []).map((a) => (
           <div key={a.id} style={{ display: 'flex', flexDirection: 'column', gap: 4, alignItems: 'center' }}>
             <Thumb a={a} onOpen={() => setView(a)} />
             {editable && (
@@ -56,6 +59,20 @@ export function TxReceipts({ txId, editable = false }: { txId: string; editable?
           </div>
         ))}
       </div>
+      {addTo && (
+        <label style={{ marginTop: 8 }}>
+          {sending ? 'Enviando…' : 'Anexar comprovante (PNG, JPEG ou PDF até 2 MB)'}
+          <input type="file" accept={ACCEPT} multiple disabled={sending} onChange={async (e) => {
+            const picked = Array.from(e.target.files ?? [])
+            e.target.value = ''
+            if (!picked.length) return
+            setSending(true)
+            const problems = await upload(txId, addTo, picked)
+            setSending(false)
+            setError(problems.join(' '))
+          }} />
+        </label>
+      )}
       <div role="alert" className="err">{error}</div>
       {view && <Viewer a={view} onClose={() => setView(null)} />}
     </div>
