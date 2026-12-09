@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Drop, type Option } from '../components/Drop'
 import { TxReceipts } from '../components/Receipts'
 import { useAttachmentActions } from '../data/attachments'
-import { ASSET_KINDS, useBalances, type Env } from '../data/balances'
+import { CASH_KINDS, useBalances, type Env } from '../data/balances'
 import { useCards, useCardActions } from '../data/cards'
 import { useCategories, usePaymentMethods } from '../data/catalog'
 import { useTxActions, type Tx } from '../data/transactions'
@@ -76,7 +76,7 @@ export function TransactionForm({ initial, onDone, onCancel }: { initial: FormSt
   const cards = useCards(f.env)
   const busy = actions.save.isPending || actions.transfer.isPending || cardActions.purchase.isPending || sending
 
-  const accounts = (balances.data ?? []).filter((a) => a.environment === f.env && ASSET_KINDS.includes(a.kind))
+  const accounts = (balances.data ?? []).filter((a) => a.environment === f.env && CASH_KINDS.includes(a.kind))
   const cashKinds = ['carteira', 'caixa']
   const firstBank = accounts.find((a) => a.kind === 'banco') ?? accounts[0]
   const accountId = (accounts.find((a) => a.account_id === f.account) ?? firstBank)?.account_id ?? ''
@@ -88,7 +88,7 @@ export function TransactionForm({ initial, onDone, onCancel }: { initial: FormSt
   const methodOptions: Option[] = methodList.map((m) => [m.id, m.name])
   const creditMethod = (methods.data ?? []).find((m) => m.active && m.class === 'credito')
   const accountOptions: Option[] = accounts.map((a) => [a.account_id, a.name])
-  const toOptions: Option[] = (balances.data ?? []).filter((a) => a.account_id !== accountId && ASSET_KINDS.includes(a.kind)).map((a) => [a.account_id, `${a.name} (${a.environment})`])
+  const toOptions: Option[] = (balances.data ?? []).filter((a) => a.account_id !== accountId && CASH_KINDS.includes(a.kind)).map((a) => [a.account_id, `${a.name} (${a.environment})`])
 
   const set = (patch: Partial<FormState>) => {
     setF({ ...f, ...patch })

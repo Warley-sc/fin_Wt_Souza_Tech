@@ -7,6 +7,8 @@ export type CardInfo = { id: string; environment: Env; name: string; closing_day
 
 // Contas que têm dinheiro, e contas que guardam dívida (saldo negativo = quanto falta pagar).
 export const ASSET_KINDS = ['banco', 'poupanca', 'carteira', 'caixa', 'investimento']
+// Dinheiro que dá para gastar. A conta de investimento guarda só o custo do que foi comprado.
+export const CASH_KINDS = ['banco', 'poupanca', 'carteira', 'caixa']
 export const DEBT_KINDS = ['cartao', 'a_pagar', 'emprestimo']
 
 // Saldos calculados no banco, a partir das partidas. As contas internas do livro-razão ficam de fora.

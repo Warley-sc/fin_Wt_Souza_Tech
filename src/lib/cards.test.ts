@@ -25,7 +25,7 @@ describe('cards', () => {
   it('agrupa em faturas por cartão e vencimento, sem erro de centavos', () => {
     const mk = (id: string, due: string, amount: number, paid = false): Instalment => ({
       id, environment: 'PF', transaction_id: id, description: id, purchase_on: '2026-12-01', account_id: 'c1', account_name: 'Nubank', account_kind: 'cartao',
-      number: 1, total_count: 1, due_on: due, amount, payment_transaction_id: paid ? 'p' : null, paid_on: paid ? '2026-12-20' : null,
+      number: 1, total_count: 1, due_on: due, amount, payment_transaction_id: paid ? 'p' : null, paid_on: paid ? '2026-12-20' : null, principal: amount,
     })
     const s = groupStatements([mk('a', '2027-01-20', 0.1), mk('b', '2027-01-20', 0.2), mk('c', '2026-12-20', 50), mk('d', '2026-12-20', 10, true)])
     expect(s.map((x) => [x.due_on, x.total, x.paid])).toEqual([['2026-12-20', 50, false], ['2026-12-20', 10, true], ['2027-01-20', 0.3, false]])

@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { useApp } from '../data/AppData'
-import { ASSET_KINDS, DEBT_KINDS, useBalances, type Env } from '../data/balances'
+import { CASH_KINDS, DEBT_KINDS, useBalances, type Env } from '../data/balances'
+import { usePositions } from '../data/investments'
+import { totals as investTotals } from '../lib/invest'
 import { usePeriod } from '../data/PeriodContext'
 import { useReport, useUpcoming } from '../data/transactions'
 import { formatBRL, sumBRL } from '../lib/money'
@@ -37,6 +39,7 @@ export function Painel({ env }: { env: Env | null }) {
   const report = useReport(env, first, monthEnd(last))
   const balances = useBalances()
   const upcoming = useUpcoming(env)
+  const positions = usePositions(env) // se o SQL de investimentos ainda não rodou, o painel segue sem eles
   const [pickMonth, setPickMonth] = useState<string | null>(null)
   const [pickCat, setPickCat] = useState('')
 
@@ -46,7 +49,8 @@ export function Painel({ env }: { env: Env | null }) {
 
   const rows = report.data
   const mine = balances.data.filter((b) => !env || b.environment === env)
-  const bal = sumBRL(mine.filter((b) => ASSET_KINDS.includes(b.kind)).map((b) => b.balance))
+  const bal = sumBRL(mine.filter((b) => CASH_KINDS.includes(b.kind)).map((b) => b.balance))
+  const invested = positions.data ? investTotals(positions.data).market : 0
   const debt = -sumBRL(mine.filter((b) => DEBT_KINDS.includes(b.kind)).map((b) => b.balance))
   const totals = totalsFor(rows, period.months)
   const series = monthlySeries(rows, six)
@@ -81,8 +85,8 @@ export function Painel({ env }: { env: Env | null }) {
     [totals.result >= 0 ? 'Sobrou no período' : 'Faltou no período', Math.abs(totals.result), 'var(--c2)'],
     ['Saldo em contas hoje', bal, 'var(--c1)'],
   ]
-  const pf = sumBRL(balances.data.filter((b) => b.environment === 'PF' && ASSET_KINDS.includes(b.kind)).map((b) => b.balance))
-  const pj = sumBRL(balances.data.filter((b) => b.environment === 'PJ' && ASSET_KINDS.includes(b.kind)).map((b) => b.balance))
+  const pf = sumBRL(balances.data.filter((b) => b.environment === 'PF' && CASH_KINDS.includes(b.kind)).map((b) => b.balance))
+  const pj = sumBRL(balances.data.filter((b) => b.environment === 'PJ' && CASH_KINDS.includes(b.kind)).map((b) => b.balance))
 
   return (
     <>
@@ -97,6 +101,12 @@ export function Painel({ env }: { env: Env | null }) {
         {debt > 0 && (
           <div style={{ color: '#F4F4F5', marginTop: 8 }}>
             Falta pagar em cartões e parcelas: <strong className="val">{formatBRL(debt)}</strong>
+          </div>
+        )}
+        {(invested > 0 || debt > 0) && (
+          <div style={{ color: '#F4F4F5', marginTop: 8 }}>
+            Patrimônio líquido: <strong className="val">{formatBRL(sumBRL([bal, invested, -debt]))}</strong>
+            <span style={{ opacity: 0.8, fontSize: 12 }}> · contas {formatBRL(bal)} + investimentos {formatBRL(invested)} − dívidas {formatBRL(debt)}</span>
           </div>
         )}
       </section>

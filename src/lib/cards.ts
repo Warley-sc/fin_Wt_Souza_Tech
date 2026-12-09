@@ -37,13 +37,14 @@ export type Instalment = {
   purchase_on: string
   account_id: string
   account_name: string
-  account_kind: 'cartao' | 'a_pagar'
+  account_kind: 'cartao' | 'a_pagar' | 'emprestimo'
   number: number
   total_count: number
   due_on: string
   amount: number
   payment_transaction_id: string | null
   paid_on: string | null
+  principal: number // parte que abate a dívida (o resto é juros)
 }
 
 export type Statement = { key: string; account_id: string; account_name: string; due_on: string; items: Instalment[]; total: number; paid: boolean }

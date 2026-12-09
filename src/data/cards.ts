@@ -6,13 +6,13 @@ import { friendlyError } from './transactions'
 
 const needSql = (m: string) =>
   /schema cache|does not exist|Could not find/i.test(m)
-    ? 'Falta rodar o SQL 20261205000001_fase3_cartoes_parcelas.sql no Supabase (SQL Editor).'
+    ? 'Falta rodar um SQL da fase 3 no Supabase (20261205000001 e 20261208000001, no SQL Editor).'
     : /duplicate key|accounts_owner_id_environment_name_key/i.test(m)
       ? 'Já existe uma conta ou cartão com esse nome.'
       : friendlyError(m)
 
-const COLUMNS = 'id, environment, transaction_id, description, purchase_on, account_id, account_name, account_kind, number, total_count, due_on, amount, payment_transaction_id, paid_on'
-const fix = (rows: unknown[]) => (rows as Instalment[]).map((r) => ({ ...r, amount: Number(r.amount) }))
+const COLUMNS = 'id, environment, transaction_id, description, purchase_on, account_id, account_name, account_kind, number, total_count, due_on, amount, payment_transaction_id, paid_on, principal'
+const fix = (rows: unknown[]) => (rows as Instalment[]).map((r) => ({ ...r, amount: Number(r.amount), principal: Number(r.principal) }))
 
 export function useCards(env: Env) {
   return useQuery({
@@ -85,6 +85,16 @@ export function useCardActions() {
       await refresh()
     },
   })
+  const createDebt = useMutation({
+    mutationFn: async (v: { environment: Env; name: string; principal: string; installments: number; amount: string; first_due_on: string; received_on: string; into: string | null; notes: string }) => {
+      const { error } = await supabase.rpc('create_debt', {
+        p_environment: v.environment, p_name: v.name, p_principal: v.principal, p_installments: v.installments, p_installment_amount: v.amount,
+        p_first_due_on: v.first_due_on, p_received_on: v.received_on, p_into_account_id: v.into, p_notes: v.notes,
+      })
+      if (error) throw new Error(needSql(error.message))
+      await refresh()
+    },
+  })
   const addCard = useMutation({
     mutationFn: async (v: { environment: Env; name: string; closing_day: number; due_day: number }) => {
       const { error } = await supabase.from('accounts').insert({ environment: v.environment, name: v.name.trim(), kind: 'cartao', closing_day: v.closing_day, due_day: v.due_day })
@@ -100,5 +110,5 @@ export function useCardActions() {
       await refresh()
     },
   })
-  return { purchase, pay, addCard, updateCard }
+  return { purchase, pay, createDebt, addCard, updateCard }
 }

@@ -184,7 +184,7 @@ Teste: Menu > Orçamentos > "Definir limite" em uma categoria. Menu > Categorias
 - O **Painel** mostra "Falta pagar em cartões e parcelas". O "Saldo nas contas" não inclui cartões.
 - Compra parcelada **não se edita**: se errar, apague (a compra e suas parcelas) e lance de novo. Compra com parcela paga só pode ser apagada depois de desfazer o pagamento.
 
-Ainda não existem: pagamento parcial de fatura, dívidas e empréstimos (próxima parte da fase 3).
+Ainda não existe: pagamento parcial de fatura.
 
 ## Como atualizar (2 passos)
 
@@ -192,3 +192,42 @@ Ainda não existem: pagamento parcial de fatura, dívidas e empréstimos (próxi
 2. **Arquivos:** extraia o zip e copie o conteúdo de `wt-financas` por cima do projeto. Sem `npm install`. Depois `npm run dev`.
 
 Teste: Cartões e parcelas > cadastre um cartão. Lance uma compra de R$ 100 em 3x no cartão. Veja as 3 parcelas na fatura e pague a primeira.
+
+# Fase 3 (parte 2): Dívidas e empréstimos
+
+## O que chegou
+
+- **Dívidas** (PF e CNPJ, no Menu): cadastre nome, valor da dívida, número de parcelas, valor de cada parcela (com juros) e o vencimento da 1ª.
+- **Empréstimo recebido na conta**: escolha em "Dinheiro entrou em". O dinheiro entra na conta e a dívida aparece como "Falta pagar". **Não conta como receita.**
+- **Dívida que já existia antes do app**: deixe "sem entrada" e informe quanto falta pagar hoje. Não mexe em nenhuma conta.
+- **Pagar parcela**: abra a parcela (⋯) > Pagar. A parte de principal abate a dívida e só a parte de **juros** vira despesa. O app mostra a divisão antes de confirmar. O principal é repartido igual entre as parcelas e o resto de cada parcela é juros. Para desfazer: "Mostrar parcelas pagas" > Desfazer pagamento.
+- O **Painel** soma dívidas e cartões em "Falta pagar em cartões e parcelas".
+
+## Como atualizar (2 passos)
+
+1. **SQL, uma vez** (precisa do SQL de cartões já rodado): Supabase > SQL Editor > New query (vazia). Cole `supabase/migrations/20261208000001_fase3_dividas.sql` e clique em **Run**. Se aparecer "already exists", já rodou.
+2. **Arquivos:** extraia o zip e copie o conteúdo de `wt-financas` por cima do projeto. Sem `npm install`. Depois `npm run dev`.
+
+Teste: Dívidas > cadastre R$ 1.000 em 4x de R$ 275 recebidos na conta corrente. O saldo da conta sobe R$ 1.000 e a dívida mostra "Falta pagar R$ 1.000,00". Pague a 1ª: a dívida cai para R$ 750 e a despesa do mês é de R$ 25.
+
+# Fase 4 (parte 1): Investimentos
+
+## O que chegou
+
+- **Investimentos** (PF e CNPJ, no Menu): carteira com ações, FIIs, ETFs, renda fixa, Tesouro e cripto.
+- **Primeiro passo:** cadastre a **instituição** (corretora ou banco onde o investimento fica). Depois cadastre o **ativo** (nome, código opcional, tipo).
+- **Comprar / aportar:** abra o ⋯ do ativo > Comprar. Informe quantidade, preço e taxas (opcional), e a conta de onde sai o dinheiro. **Não é despesa**: vira investimento. As taxas entram no custo e no preço médio.
+- **Preço médio:** cada compra soma ao custo. Vender não muda o preço médio.
+- **Vender / resgatar:** o app mostra antes o lucro ou prejuízo. **Lucro conta como receita e prejuízo como despesa.** Se vender pelo mesmo valor do custo, é só transferência.
+- **Cotação:** você informa o preço atual quando quiser ("Atualizar cotação"). O valor de mercado é quantidade x cotação. Sem cotação, vale o custo. É uma **estimativa**.
+- **Renda fixa e Tesouro:** lance quantidade 1 e preço = valor aplicado. Para ver o rendimento, use "Atualizar valor atual".
+- **Desfazer:** só a operação mais recente de cada ativo (assim o preço médio não fica errado). Operação não se edita.
+- **Painel:** mostra **Patrimônio líquido** = contas + investimentos − dívidas e cartões. O "Saldo nas contas" não inclui mais investimentos.
+- Limites desta parte: as operações precisam ser lançadas em ordem de data. Rendimentos de FIIs, simulador de aporte e gráficos de evolução chegam na próxima entrega.
+
+## Como atualizar (2 passos)
+
+1. **SQL, uma vez:** Supabase > SQL Editor > New query (vazia). Cole `supabase/migrations/20261209000001_fase4_investimentos.sql` e clique em **Run**. Se aparecer "already exists", já rodou.
+2. **Arquivos:** extraia o zip e copie o conteúdo de `wt-financas` por cima do projeto. Sem `npm install`. Depois `npm run dev`.
+
+Teste: Investimentos > cadastre uma instituição e um ativo. Compre 10 unidades a R$ 10,00. Veja o preço médio e o valor. Atualize a cotação para R$ 11,00 e veja o ganho. Confira o Patrimônio líquido no Painel.

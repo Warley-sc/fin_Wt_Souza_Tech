@@ -3,6 +3,8 @@ import { useAuth } from '../auth/AuthProvider'
 import { useApp } from '../data/AppData'
 import { ASSET_KINDS, useBalances, type Balance } from '../data/balances'
 import { PeriodBar } from '../components/PeriodBar'
+import { Investimentos } from './Investimentos'
+import { Dividas } from './Dividas'
 import { Cartoes } from './Cartoes'
 import { Categorias } from './Categorias'
 import { Orcamentos } from './Orcamentos'
@@ -149,6 +151,10 @@ export function ScreenRouter() {
         <Categorias env={env} />
       ) : screen === 'cartoes' ? (
         <Cartoes env={env} />
+      ) : screen === 'dividas' ? (
+        <Dividas env={env} />
+      ) : screen === 'investimentos' ? (
+        <Investimentos env={env} />
       ) : screen === 'contas' ? (
         <Loaded>{(rows) => <Accounts rows={rows.filter((r) => r.environment === env && ASSET_KINDS.includes(r.kind))} />}</Loaded>
       ) : (

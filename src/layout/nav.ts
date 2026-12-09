@@ -23,8 +23,6 @@ export const GENERAL_SCREENS: Array<[string, string]> = [
 
 // Em qual fase do plano cada tela chega.
 export const PHASE: Record<string, string> = {
-  dividas: 'fase 3',
-  investimentos: 'fase 4',
   comparar: 'fase 6',
   uso: 'fase 7',
 }
