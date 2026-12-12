@@ -3,6 +3,11 @@ import { useAuth } from '../auth/AuthProvider'
 import { useApp } from '../data/AppData'
 import { ASSET_KINDS, useBalances, type Balance } from '../data/balances'
 import { PeriodBar } from '../components/PeriodBar'
+import { Bens } from './Bens'
+import { Calendario } from './Calendario'
+import { Comparar } from './Comparar'
+import { Metas } from './Metas'
+import { Uso } from './Uso'
 import { Investimentos } from './Investimentos'
 import { Dividas } from './Dividas'
 import { Cartoes } from './Cartoes'
@@ -131,8 +136,8 @@ export function ScreenRouter() {
   let body: React.ReactNode
   let period = false
   if (scope === 'geral') {
-    period = screen === 'consolidado'
-    body = screen === 'consolidado' ? <Painel env={null} /> : screen === 'config' ? <Config /> : screen === 'historico' ? <Historico env={null} /> : <Soon phase={PHASE[screen]} />
+    period = screen === 'consolidado' || screen === 'comparar'
+    body = screen === 'consolidado' ? <Painel env={null} /> : screen === 'config' ? <Config /> : screen === 'historico' ? <Historico env={null} /> : screen === 'comparar' ? <Comparar /> : screen === 'uso' ? <Uso /> : <Soon phase={PHASE[screen]} />
   } else {
     const env = scope === 'pf' ? 'PF' : 'PJ'
     period = screen === 'painel'
@@ -155,6 +160,12 @@ export function ScreenRouter() {
         <Dividas env={env} />
       ) : screen === 'investimentos' ? (
         <Investimentos env={env} />
+      ) : screen === 'metas' ? (
+        <Metas env={env} />
+      ) : screen === 'calendario' ? (
+        <Calendario env={env} />
+      ) : screen === 'bens' ? (
+        <Bens env={env} />
       ) : screen === 'contas' ? (
         <Loaded>{(rows) => <Accounts rows={rows.filter((r) => r.environment === env && ASSET_KINDS.includes(r.kind))} />}</Loaded>
       ) : (

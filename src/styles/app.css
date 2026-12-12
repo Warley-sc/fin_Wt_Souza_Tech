@@ -87,3 +87,4 @@ a.nav{text-decoration:none;box-sizing:border-box}
 
 .shot .thumb{width:100%;height:100%;border:0;border-radius:0}
 .thumb{display:flex;align-items:center;justify-content:center;color:var(--tx);font:inherit}
+@media print{.topbar,.bottom,.side,.shade,.noprint{display:none!important}.app{height:auto;overflow:visible;--bg:#fff;--card:#fff;--card2:#f3f3f5;--tx:#111;--mut:#555;--line:#ccc}.main{overflow:visible;max-width:none;padding:0}.hero{background:#fff;color:#111;box-shadow:none;border:1px solid #ccc}.hero *{color:#111!important}}

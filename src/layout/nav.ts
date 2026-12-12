@@ -11,6 +11,9 @@ export const ENV_SCREENS: Array<[string, string]> = [
   ['cartoes', 'Cartões e parcelas'],
   ['dividas', 'Dívidas'],
   ['investimentos', 'Investimentos'],
+  ['bens', 'Compras e bens'],
+  ['calendario', 'Calendário e projeção'],
+  ['metas', 'Metas'],
 ]
 
 export const GENERAL_SCREENS: Array<[string, string]> = [
@@ -23,8 +26,6 @@ export const GENERAL_SCREENS: Array<[string, string]> = [
 
 // Em qual fase do plano cada tela chega.
 export const PHASE: Record<string, string> = {
-  comparar: 'fase 6',
-  uso: 'fase 7',
 }
 
 export const SCOPE_LABEL: Record<Scope, string> = { pf: 'Pessoa Física', pj: 'Pessoa Jurídica', geral: 'Geral' }

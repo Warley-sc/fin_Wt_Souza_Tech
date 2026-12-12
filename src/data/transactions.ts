@@ -177,3 +177,16 @@ export function useTxActions() {
   const pay = useMutation({ mutationFn: (id: string) => run(supabase.rpc('mark_paid', { p_id: id, p_paid: true })) })
   return { save, transfer, remove, removeMany, pay }
 }
+
+// Lançamentos pendentes com vencimento (para calendário e projeção). Pode ser PF ou PJ.
+export function usePendingDue(env: Env) {
+  return useQuery({
+    queryKey: ['upcoming', 'due', env],
+    queryFn: async (): Promise<Tx[]> => {
+      const { data, error } = await supabase.from('transaction_list').select(COLUMNS).eq('environment', env).eq('status', 'pendente').in('kind', ['receita', 'despesa'])
+        .order('due_on', { ascending: true, nullsFirst: false }).limit(1000)
+      if (error) throw new Error(friendlyError(error.message))
+      return (data ?? []).map((t) => ({ ...(t as unknown as Tx), amount: Number(t.amount) }))
+    },
+  })
+}

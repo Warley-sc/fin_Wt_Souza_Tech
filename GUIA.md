@@ -223,7 +223,7 @@ Teste: Dívidas > cadastre R$ 1.000 em 4x de R$ 275 recebidos na conta corrente.
 - **Renda fixa e Tesouro:** lance quantidade 1 e preço = valor aplicado. Para ver o rendimento, use "Atualizar valor atual".
 - **Desfazer:** só a operação mais recente de cada ativo (assim o preço médio não fica errado). Operação não se edita.
 - **Painel:** mostra **Patrimônio líquido** = contas + investimentos − dívidas e cartões. O "Saldo nas contas" não inclui mais investimentos.
-- Limites desta parte: as operações precisam ser lançadas em ordem de data. Rendimentos de FIIs e simulador chegaram na parte 2 (abaixo); gráfico de evolução do patrimônio fica para depois.
+- Limites desta parte: as operações precisam ser lançadas em ordem de data. Rendimentos de FIIs e simulador chegaram na parte 2 (abaixo); gráfico de evolução do patrimônio chegou na parte 3 (abaixo).
 
 ## Como atualizar (2 passos)
 
@@ -250,3 +250,103 @@ Teste: Investimentos > cadastre uma instituição e um ativo. Compre 10 unidades
 2. **Arquivos:** extraia o zip e copie o conteúdo de `wt-financas` por cima do projeto. Sem `npm install`. Depois `npm run dev`.
 
 Teste: num FII com 100 cotas, lance rendimento de R$ 0,09 por cota. Entram R$ 9,00 de receita na conta. Lance outro como "Anunciado": o saldo não muda até marcar como recebido.
+
+# Fase 4 (parte 3): evolução do patrimônio
+
+## O que chegou
+
+- No **Painel**, o gráfico **Evolução do patrimônio** (contas + investimentos − dívidas), em PF, CNPJ ou consolidado.
+- O app guarda **uma foto por dia** quando você abre o Painel. Rodar de novo no mesmo dia só atualiza a foto, não duplica.
+- O gráfico aparece a partir do **segundo dia** de uso. Não existe histórico de antes de hoje: ele começa a ser construído agora.
+- Dias em que você não abriu o app ficam sem foto; a linha liga os dias que existem.
+
+## Como atualizar (2 passos)
+
+1. **SQL, uma vez:** Supabase > SQL Editor > New query (vazia). Cole `supabase/migrations/20261211000001_fase4_evolucao.sql` e clique em **Run**. Se aparecer "already exists", já rodou.
+2. **Arquivos:** extraia o zip e copie o conteúdo de `wt-financas` por cima do projeto. Sem `npm install`. Depois `npm run dev`.
+
+Teste: abra o Painel. Amanhã, abra de novo e o gráfico aparece com dois pontos.
+
+# Fase 5: compras e bens
+
+## O que chegou
+
+- **Compras e bens** (PF e CNPJ, no Menu): inventário com nome, tipo, data e valor da compra, número de série, estado, garantia, anotações e valor de revenda.
+- **Pagamento sem lançar duas vezes.** Ao cadastrar o bem, escolha:
+  - **Criar a despesa agora:** o app lança a despesa da compra na conta que você escolher.
+  - **Já lancei a despesa:** o bem se liga a uma despesa que já existe (a lista mostra só as que ainda não têm bem). Nada é lançado de novo.
+  - **Não lançar:** o bem fica só no inventário.
+  Uma despesa serve a um bem só. Se comprou dois itens numa nota, cadastre os dois e ligue um a cada despesa, ou crie despesas separadas.
+- **Garantia:** o app mostra quantos dias faltam e avisa em amarelo quando faltam 60 dias ou menos, e em vermelho quando venceu.
+- **Documentos:** a nota e a garantia são os comprovantes da despesa ligada. Abra o ⋯ do bem para enviar ou ver. Sem despesa ligada, não há onde guardar o arquivo.
+- **Manutenção:** registre o que foi feito, a data e o custo. O custo é só uma anotação; se pagou, lance a despesa em Lançamentos.
+- **Vender:** informe valor e data. "Lançar como receita" coloca o valor da venda na conta (categoria "Venda de bens"). "Só marcar como vendido" não mexe em dinheiro.
+- **Apagar bem** não apaga a despesa da compra.
+- **Painel:** mostra "Bens (revenda estimada)" **fora do patrimônio líquido**. A revenda é uma **estimativa sua**.
+
+## Como atualizar (2 passos)
+
+1. **SQL, uma vez:** Supabase > SQL Editor > New query (vazia). Cole `supabase/migrations/20261212000001_fase5_bens.sql` e clique em **Run**. Se aparecer "already exists", já rodou.
+2. **Arquivos:** extraia o zip e copie o conteúdo de `wt-financas` por cima do projeto. Sem `npm install`. Depois `npm run dev`.
+
+Teste: Compras e bens > cadastre "Notebook" de R$ 3.000,00 com "Criar a despesa agora". O saldo da conta cai R$ 3.000 e aparece uma despesa "Compra: Notebook" em Lançamentos. Depois cadastre outro bem com "Já lancei a despesa" e confira que o saldo não muda.
+
+# Fase 6 (parte 1): calendário, projeção e comparar PF x CNPJ
+
+## O que chegou
+
+- **Calendário e projeção** (PF e CNPJ, no Menu): calendário do mês com bolinhas nos dias de vencimento (vermelho = a pagar, verde = a receber). Toque num dia para ver os itens. Entram lançamentos pendentes e parcelas de cartão e dívidas ainda não pagas.
+- **Projeção dos próximos 6 meses:** saldo confirmado de hoje + a receber − a pagar, mês a mês. Itens atrasados e ainda pendentes aparecem num aviso e entram no primeiro mês. Se o saldo previsto ficar negativo, o app avisa.
+- A projeção é **estimativa**: só conhece o que você já lançou. Gastos futuros que ainda não existem não entram. O **saldo confirmado** (só o que foi pago ou recebido) fica separado do **previsto**.
+- **Comparar PF x CNPJ** (em Geral): duas colunas com receitas, despesas, sobra, taxa de poupança, a receber, a pagar e as 5 maiores despesas, mais o total dos dois juntos. Usa o seletor de período e os mesmos totais do Painel. Taxa de poupança = (receitas − despesas) ÷ receitas, em branco se não houver receita.
+- **PDF:** botão "Imprimir ou salvar em PDF" em Comparar. Na janela que abre, escolha "Salvar como PDF". Não precisa instalar nada.
+- Metas chegaram na parte 2 (abaixo).
+
+## Como atualizar (1 passo)
+
+Não tem SQL novo. Extraia o zip e copie o conteúdo de `wt-financas` por cima do projeto. Sem `npm install`. Depois `npm run dev`.
+
+Teste: crie uma despesa pendente com vencimento no fim do mês e abra Calendário e projeção. O dia fica marcado e o saldo previsto do mês cai nesse valor. Depois marque como paga: ela sai do calendário e o saldo confirmado cai.
+
+# Fase 6 (parte 2): metas
+
+## O que chegou
+
+- **Metas** (PF e CNPJ, no Menu): nome, valor da meta e, se quiser, uma data.
+- **Como acompanhar:** ou você atualiza à mão quanto já guardou ("Atualizar valor"), ou a meta acompanha uma conta (poupança, carteira etc.) e o progresso é o saldo dela. Em conta de investimento, vale o valor investido (custo), não a cotação de hoje.
+- Cada meta mostra a barra de progresso, quanto falta e, com data, **quanto guardar por mês** (restante ÷ meses até a data, arredondado para cima). Isso é **estimativa**, e o cálculo está escrito na tela.
+- Meta batida fica marcada; prazo vencido e meta não batida aparece como "prazo passou".
+- Dá para desativar, reativar e apagar. Calendário e Metas têm o botão de imprimir ou salvar em PDF.
+
+## Como atualizar (2 passos)
+
+1. **SQL, uma vez:** Supabase > SQL Editor > New query (vazia). Cole `supabase/migrations/20261213000001_fase6_metas.sql` e clique em **Run**. Se aparecer "already exists", já rodou.
+2. **Arquivos:** extraia o zip e copie o conteúdo de `wt-financas` por cima do projeto. Sem `npm install`. Depois `npm run dev`.
+
+Teste: Metas > crie "Viagem" de R$ 5.000,00 até daqui a 5 meses, com R$ 500,00 já guardados. Deve mostrar "Faltam R$ 4.500,00" e cerca de R$ 900,00 por mês. Depois atualize o valor guardado e veja a barra mudar.
+
+# Fase 7: backup e restauração
+
+## O que chegou
+
+- **Uso e backup** (em Geral, no Menu):
+  - **Baixar backup:** gera um arquivo `wt-financas-backup-AAAA-MM-DD.json` com todos os seus dados (PF e CNPJ). Antes de salvar, o app confere que todos os lançamentos somam zero e que o saldo de cada conta bate.
+  - **Conferir um backup:** escolha um arquivo e o app diz se ele está íntegro, sem gravar nada.
+  - **Restaurar:** só funciona numa conta **vazia** (sem lançamentos nem outros dados), por exemplo num projeto novo do Supabase. Se qualquer saldo não bater depois de restaurar, nada é gravado. As contas, categorias e meios de pagamento iniciais são trocados pelos do arquivo.
+  - **Uso do plano gratuito:** quanto do banco (500 MB) e dos comprovantes (1 GB) você usou.
+- O arquivo **não é criptografado**. Guarde num lugar seguro.
+- **Fotos e PDFs dos comprovantes não vão dentro do backup.** Se um dia precisar de um projeto novo, os arquivos de comprovantes precisam ser baixados à parte em Comprovantes.
+- Arquivar meses antigos não foi feito: no uso pessoal o banco cresce poucos MB por ano, então não compensa a complexidade. Dá para fazer depois se um dia precisar.
+
+## Como atualizar (2 passos)
+
+1. **SQL, uma vez:** Supabase > SQL Editor > New query (vazia). Cole `supabase/migrations/20261214000001_fase7_backup.sql` e clique em **Run**. Se aparecer "already exists", já rodou. O backup precisa de **todos** os SQLs das fases anteriores já rodados.
+2. **Arquivos:** extraia o zip e copie o conteúdo de `wt-financas` por cima do projeto. Sem `npm install`. Depois `npm run dev`.
+
+Teste: Uso e backup > Baixar backup. Depois escolha o mesmo arquivo em "Conferir ou restaurar" e veja "Arquivo íntegro". **Não clique em Restaurar** na sua conta de uso: ela tem dados e o app vai recusar, de propósito.
+
+## Como restaurar de verdade (num projeto novo)
+
+1. Crie um projeto novo no Supabase e rode todos os SQLs de `supabase/migrations`, na ordem das datas no nome.
+2. Crie seu usuário (Authentication > Users) e atualize o `.env` com a URL e a chave do projeto novo.
+3. Entre no app, vá em Uso e backup, escolha o arquivo e restaure.

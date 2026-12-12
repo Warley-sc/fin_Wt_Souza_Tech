@@ -2,6 +2,11 @@ import { useState } from 'react'
 import { useApp } from '../data/AppData'
 import { CASH_KINDS, DEBT_KINDS, useBalances, type Env } from '../data/balances'
 import { usePositions } from '../data/investments'
+import { useAssets } from '../data/assets'
+import { assetTotals } from '../lib/assets'
+import { useDailySnapshot, useSnapshots } from '../data/snapshots'
+import { NetWorthChart } from '../components/NetWorthChart'
+import { netWorthSeries } from '../lib/networth'
 import { totals as investTotals } from '../lib/invest'
 import { usePeriod } from '../data/PeriodContext'
 import { useReport, useUpcoming } from '../data/transactions'
@@ -40,6 +45,9 @@ export function Painel({ env }: { env: Env | null }) {
   const balances = useBalances()
   const upcoming = useUpcoming(env)
   const positions = usePositions(env) // se o SQL de investimentos ainda não rodou, o painel segue sem eles
+  const snaps = useSnapshots()
+  const assets = useAssets(env) // sem o SQL de bens, o painel segue sem eles
+  useDailySnapshot(!balances.isPending && !positions.isPending)
   const [pickMonth, setPickMonth] = useState<string | null>(null)
   const [pickCat, setPickCat] = useState('')
 
@@ -109,7 +117,20 @@ export function Painel({ env }: { env: Env | null }) {
             <span style={{ opacity: 0.8, fontSize: 12 }}> · contas {formatBRL(bal)} + investimentos {formatBRL(invested)} − dívidas {formatBRL(debt)}</span>
           </div>
         )}
+        {assets.data && assetTotals(assets.data).count > 0 && (
+          <div style={{ color: '#F4F4F5', marginTop: 8 }}>
+            Bens (revenda estimada): <strong className="val">{formatBRL(assetTotals(assets.data).resale)}</strong>
+            <span style={{ opacity: 0.8, fontSize: 12 }}> · fora do patrimônio líquido</span>
+          </div>
+        )}
       </section>
+
+      {snaps.data && (
+        <section className="card">
+          <h2>Evolução do patrimônio</h2>
+          <NetWorthChart points={netWorthSeries(snaps.data, env)} />
+        </section>
+      )}
 
       {env === null && (
         <section className="grid">
