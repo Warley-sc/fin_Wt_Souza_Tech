@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { Drop } from '../components/Drop'
 import { CASH_KINDS, useBalances, type Env } from '../data/balances'
-import { useInvestActions, useOps, usePositions } from '../data/investments'
+import { useDistributions, useInvestActions, useOps, usePositions } from '../data/investments'
 import { formatBRL } from '../lib/money'
 import { fullDate, todayBR } from '../lib/period'
-import { allocation, FIXED_KINDS, fmtPrice, fmtQty, KIND_LABEL, KIND_SHORT, parseDecimal, totals, type Position, type SecurityKind } from '../lib/invest'
+import { allocation, dividendYield12m, FIXED_KINDS, simulateContribution, fmtPrice, fmtQty, KIND_LABEL, KIND_SHORT, parseDecimal, totals, type Position, type SecurityKind } from '../lib/invest'
 
 const COLORS = ['var(--c1)', 'var(--c2)', 'var(--up)', '#f59e0b', '#38bdf8', '#a78bfa', '#94a3b8']
 const pctText = (n: number | null) => (n === null ? '' : `${n >= 0 ? '+' : '−'}${Math.abs(n).toFixed(1).replace('.', ',')}%`)
@@ -38,7 +38,7 @@ export function Investimentos({ env }: { env: Env }) {
   const [ok, setOk] = useState('')
   const [error, setError] = useState('')
   const [open, setOpen] = useState<string | null>(null)
-  const [panel, setPanel] = useState<{ id: string; mode: 'compra' | 'venda' | 'cotacao' } | null>(null)
+  const [panel, setPanel] = useState<{ id: string; mode: 'compra' | 'venda' | 'cotacao' | 'rendimento' } | null>(null)
   // formulário de operação / cotação
   const [qty, setQty] = useState('')
   const [price, setPrice] = useState('')
@@ -52,6 +52,12 @@ export function Investimentos({ env }: { env: Env }) {
   const [kind, setKind] = useState<SecurityKind>('acao')
   const [inst, setInst] = useState('')
   const [showInactive, setShowInactive] = useState(false)
+  const [received, setReceived] = useState(true)
+  // simulador
+  const [simId, setSimId] = useState('')
+  const [simBudget, setSimBudget] = useState('')
+  const [simPrice, setSimPrice] = useState('')
+  const dists = useDistributions(env)
 
   const institutions = (balances.data ?? []).filter((a) => a.environment === env && a.kind === 'investimento')
   const cashAccounts = (balances.data ?? []).filter((a) => a.environment === env && CASH_KINDS.includes(a.kind))
@@ -69,16 +75,26 @@ export function Investimentos({ env }: { env: Env }) {
     setError(''); setOk('')
     try { await fn(); setOk(msg); return true } catch (e) { setError((e as Error).message); return false }
   }
-  const openPanel = (p: Position, mode: 'compra' | 'venda' | 'cotacao') => {
+  const openPanel = (p: Position, mode: 'compra' | 'venda' | 'cotacao' | 'rendimento') => {
     setPanel(panel?.id === p.id && panel.mode === mode ? null : { id: p.id, mode })
-    setQty(''); setFees(''); setDate(todayBR()); setError(''); setOk('')
+    setQty(''); setFees(''); setDate(todayBR()); setError(''); setOk(''); setReceived(true)
     setPrice(mode === 'cotacao' && p.last_price ? String(p.last_price).replace('.', ',') : '')
   }
 
   async function submitPanel(p: Position) {
     if (!panel) return
-    const unit = parseDecimal(price, 6)
+    const unit = panel.mode === 'rendimento' ? '1' : parseDecimal(price, 6)
     if (!unit) return setError(panel.mode === 'cotacao' ? 'Informe o preço atual, como 12,34.' : 'Informe o preço, como 12,34.')
+    if (panel.mode === 'rendimento') {
+      const per = parseDecimal(price, 6)
+      if (!per) return setError('Informe o valor por cota, como 0,09.')
+      const q = qty.trim() ? parseDecimal(qty, 8) : null
+      if (qty.trim() && !q) return setError('Cotas inválidas. Deixe vazio para usar as que você tem hoje.')
+      if (!cashId) return setError('Cadastre uma conta ou carteira antes.')
+      if (await run(() => actions.saveDistribution.mutateAsync({ security_id: p.id, pay_date: date, per_share: per, quantity: q, cash_account_id: cashId, status: received ? 'pago' : 'pendente' }),
+        received ? 'Rendimento lançado como receita.' : 'Rendimento anunciado: fica a receber até você marcar como recebido.')) setPanel(null)
+      return
+    }
     if (panel.mode === 'cotacao') {
       if (await run(() => actions.setQuote.mutateAsync({ environment: env, security_id: p.id, price: unit, quoted_on: date }), 'Cotação salva.')) setPanel(null)
       return
@@ -96,6 +112,11 @@ export function Investimentos({ env }: { env: Env }) {
   }
 
   const preview = (p: Position) => {
+    if (panel?.mode === 'rendimento') {
+      const per = Number(parseDecimal(price, 6) ?? 0), q = qty.trim() ? Number(parseDecimal(qty, 8) ?? 0) : p.quantity
+      if (!per || !q) return ''
+      return `${fmtQty(q)} cotas × ${fmtPrice(per)} = ${formatBRL(Math.round(q * per * 100) / 100)} de receita (categoria Rendimentos). Não muda o custo do investimento.`
+    }
     if (!panel || panel.mode === 'cotacao') return ''
     const q = Number(parseDecimal(qty, 8) ?? 0), u = Number(parseDecimal(price, 6) ?? 0), f = Number(parseDecimal(fees, 2) ?? 0)
     if (!q || !u) return ''
@@ -103,6 +124,14 @@ export function Investimentos({ env }: { env: Env }) {
     if (panel.mode === 'compra') return `Sai da conta ${formatBRL(gross + f)}. Isso não é despesa: vira investimento.${p.quantity > 0 ? '' : ''}`
     const net = gross - f, cost = Math.round(p.avg_price * q * 100) / 100, gain = Math.round((net - cost) * 100) / 100
     return `Entra na conta ${formatBRL(net)}. Custo da parte vendida: ${formatBRL(cost)}. ${gain >= 0 ? 'Lucro' : 'Prejuízo'} de ${formatBRL(Math.abs(gain))} (conta como ${gain >= 0 ? 'receita' : 'despesa'}).`
+  }
+
+  const today = todayBR()
+  const dy = (p: Position) => {
+    if (FIXED_KINDS.includes(p.kind) || !dists.data) return ''
+    const r = dividendYield12m(dists.data, p.id, p.last_price, today)
+    if (r.count === 0) return ''
+    return r.pct === null ? `Rendimentos 12 meses: ${fmtPrice(r.perShare)} por cota (informe a cotação para ver o %)` : `Dividend yield 12 meses: ${r.pct.toFixed(1).replace('.', ',')}% (${fmtPrice(r.perShare)} por cota ÷ cotação ${fmtPrice(p.last_price ?? 0)})`
   }
 
   const row = (p: Position) => {
@@ -118,6 +147,7 @@ export function Investimentos({ env }: { env: Env }) {
             {p.quantity > 0 && !fixed ? ` · ${fmtQty(p.quantity)} cotas/unidades · preço médio ${fmtPrice(p.avg_price)}` : ''}
             {p.quantity > 0 && fixed ? ` · aplicado ${formatBRL(p.cost)}` : ''}
           </div>
+          {p.quantity > 0 && dy(p) && <div className="mut" style={{ fontSize: 12 }}>{dy(p)}</div>}
           {p.quantity > 0 && (
             <div className="mut" style={{ fontSize: 12 }}>
               {p.has_quote ? `Cotação ${fmtPrice(p.last_price ?? 0)} em ${p.quoted_on ? fullDate(p.quoted_on) : ''}` : 'Sem cotação informada: vale o custo'}
@@ -134,6 +164,7 @@ export function Investimentos({ env }: { env: Env }) {
             <div className="chips">
               <button className="btn" onClick={() => openPanel(p, 'compra')}>Comprar / aportar</button>
               {p.quantity > 0 && <button className="btn" onClick={() => openPanel(p, 'venda')}>Vender / resgatar</button>}
+              {p.quantity > 0 && !fixed && <button className="btn" onClick={() => openPanel(p, 'rendimento')}>Lançar rendimento</button>}
               {p.quantity > 0 && <button className="btn" onClick={() => openPanel(p, 'cotacao')}>{fixed ? 'Atualizar valor atual' : 'Atualizar cotação'}</button>}
               <button className="btn" onClick={() => run(() => actions.setActive.mutateAsync({ id: p.id, active: !p.active }), p.active ? 'Ativo desativado.' : 'Ativo reativado.')}>{p.active ? 'Desativar' : 'Reativar'}</button>
             </div>
@@ -141,34 +172,46 @@ export function Investimentos({ env }: { env: Env }) {
             {panel?.id === p.id && (
               <div className="card form" style={{ marginTop: 10 }}>
                 <div className="two">
-                  {panel.mode !== 'cotacao' && (
+                  {panel.mode === 'rendimento' && (
+                    <label>
+                      Cotas que recebem (opcional)
+                      <input value={qty} onChange={(e) => setQty(e.target.value)} inputMode="decimal" placeholder={`Vazio = ${fmtQty(p.quantity)} (as de hoje)`} autoFocus />
+                    </label>
+                  )}
+                  {panel.mode !== 'cotacao' && panel.mode !== 'rendimento' && (
                     <label>
                       Quantidade
                       <input value={qty} onChange={(e) => setQty(e.target.value)} inputMode="decimal" placeholder={fixed ? '1' : '10'} autoFocus />
                     </label>
                   )}
                   <label>
-                    {panel.mode === 'cotacao' ? (fixed ? 'Valor atual (R$)' : 'Preço atual (R$)') : 'Preço por unidade (R$)'}
+                    {panel.mode === 'cotacao' ? (fixed ? 'Valor atual (R$)' : 'Preço atual (R$)') : panel.mode === 'rendimento' ? 'Valor por cota (R$)' : 'Preço por unidade (R$)'}
                     <input value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" placeholder="12,34" autoFocus={panel.mode === 'cotacao'} />
                   </label>
-                  {panel.mode !== 'cotacao' && (
+                  {panel.mode === 'compra' || panel.mode === 'venda' ? (
                     <label>
                       Taxas (R$, opcional)
                       <input value={fees} onChange={(e) => setFees(e.target.value)} inputMode="decimal" placeholder="0,00" />
                     </label>
-                  )}
+                  ) : null}
                   <label>
-                    Data
+                    {panel.mode === 'rendimento' ? 'Data do pagamento' : 'Data'}
                     <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
                   </label>
                   {panel.mode !== 'cotacao' && (
-                    <Drop label={panel.mode === 'compra' ? 'Sai de' : 'Entra em'} value={cashId} options={cashAccounts.map((a): [string, string] => [a.account_id, a.name])} onPick={setCash} />
+                    <Drop label={panel.mode === 'compra' ? 'Sai de' : panel.mode === 'rendimento' ? 'Cai em' : 'Entra em'} value={cashId} options={cashAccounts.map((a): [string, string] => [a.account_id, a.name])} onPick={setCash} />
                   )}
                 </div>
+                {panel.mode === 'rendimento' && (
+                  <div className="chips" style={{ marginTop: 8 }}>
+                    <button className={`btn${received ? ' on' : ''}`} aria-pressed={received} onClick={() => setReceived(true)}>Já recebi</button>
+                    <button className={`btn${!received ? ' on' : ''}`} aria-pressed={!received} onClick={() => setReceived(false)}>Anunciado (a receber)</button>
+                  </div>
+                )}
                 {preview(p) && <div className="mut" role="status" style={{ margin: '8px 0' }}>{preview(p)}</div>}
                 <div className="chips" style={{ marginTop: 10 }}>
-                  <button className="btn on primary" disabled={actions.saveOp.isPending || actions.setQuote.isPending} onClick={() => submitPanel(p)}>
-                    {panel.mode === 'cotacao' ? 'Salvar cotação' : panel.mode === 'compra' ? 'Registrar compra' : 'Registrar venda'}
+                  <button className="btn on primary" disabled={actions.saveOp.isPending || actions.setQuote.isPending || actions.saveDistribution.isPending} onClick={() => submitPanel(p)}>
+                    {panel.mode === 'cotacao' ? 'Salvar cotação' : panel.mode === 'rendimento' ? 'Lançar rendimento' : panel.mode === 'compra' ? 'Registrar compra' : 'Registrar venda'}
                   </button>
                   <button className="btn" onClick={() => setPanel(null)}>Cancelar</button>
                 </div>
@@ -180,6 +223,40 @@ export function Investimentos({ env }: { env: Env }) {
       </div>
     )
   }
+
+  const simList = list.filter((p) => p.active && !FIXED_KINDS.includes(p.kind))
+  const simSec = simList.find((p) => p.id === simId) ?? simList[0]
+  const simPriceNum = Number(parseDecimal(simPrice, 6) ?? simSec?.last_price ?? 0)
+  const sim = simSec ? simulateContribution({
+    budget: Number(parseDecimal(simBudget, 2) ?? 0), price: simPriceNum, heldQty: simSec.quantity, heldCost: simSec.cost, portfolioMarket: sum.market,
+    perShare12m: dividendYield12m(dists.data ?? [], simSec.id, simSec.last_price, today).perShare,
+  }) : null
+  const simulator = simList.length > 0 && (
+    <section className="card form">
+      <h2>Simulador de aporte</h2>
+      <div className="mut" style={{ marginBottom: 10 }}>Só uma conta: mostra o que acontece se você comprar. Não é recomendação, e preço mais baixo não quer dizer que vale comprar.</div>
+      <div className="two">
+        <Drop label="Ativo" value={simSec?.id ?? ''} options={simList.map((p): [string, string] => [p.id, p.ticker ?? p.name])} onPick={(v) => { setSimId(v); setSimPrice('') }} />
+        <label>
+          Verba (R$)
+          <input value={simBudget} onChange={(e) => setSimBudget(e.target.value)} inputMode="decimal" placeholder="500,00" />
+        </label>
+        <label>
+          Preço por cota (R$)
+          <input value={simPrice} onChange={(e) => setSimPrice(e.target.value)} inputMode="decimal" placeholder={simSec?.last_price ? String(simSec.last_price).replace('.', ',') : '12,34'} />
+        </label>
+      </div>
+      {sim && simSec && (
+        <div role="status" style={{ marginTop: 10, fontSize: 14, lineHeight: 1.6 }}>
+          Dá para comprar <strong>{fmtQty(sim.units)}</strong> {sim.units === 1 ? 'cota' : 'cotas'} (custo {formatBRL(sim.cost)}, sobra {formatBRL(sim.leftover)}).
+          <br />Você passaria a ter {fmtQty(sim.newQty)} cotas, com preço médio de {formatBRL(Math.round(sim.newAvg * 100) / 100)} e valor estimado de {formatBRL(sim.newValue)}.
+          {sim.concentration !== null && <><br />Esse ativo seria {sim.concentration.toFixed(1).replace('.', ',')}% dos seus investimentos.</>}
+          {sim.monthlyIncome !== null && <><br />Se os rendimentos dos últimos 12 meses se repetissem: cerca de {formatBRL(sim.monthlyIncome)} por mês a mais (estimativa, sem garantia).</>}
+          <div className="mut" style={{ fontSize: 12, marginTop: 4 }}>Cálculo: cotas = verba ÷ preço, só inteiras. Preço médio = (custo atual + custo novo) ÷ cotas. Taxas não entram.</div>
+        </div>
+      )}
+    </section>
+  )
 
   return (
     <>
@@ -224,6 +301,21 @@ export function Investimentos({ env }: { env: Env }) {
         </section>
       )}
 
+      {(dists.data?.length ?? 0) > 0 && (
+        <section className="card" style={{ padding: '6px 20px' }}>
+          <h2>Rendimentos recentes</h2>
+          {dists.data!.slice(0, 8).map((d) => (
+            <div className="row" key={d.id} style={{ fontSize: 13 }}>
+              <span style={{ flex: 1 }}>{fullDate(d.pay_date)} · {d.security_name} · {fmtQty(d.quantity)} × {fmtPrice(d.per_share)}{d.status === 'pendente' ? ' · a receber' : ''}</span>
+              <strong style={{ color: 'var(--up)' }}>{formatBRL(d.total)}</strong>
+            </div>
+          ))}
+          <div className="mut" style={{ fontSize: 12, margin: '6px 0' }}>Para apagar um rendimento, apague o lançamento dele em Lançamentos. Anunciado vira recebido lá também.</div>
+        </section>
+      )}
+
+      {simulator}
+
       <section className="card form">
         <h2>Novo ativo · {env}</h2>
         {institutions.length === 0 ? (
@@ -265,7 +357,7 @@ export function Investimentos({ env }: { env: Env }) {
           </>
         )}
       </section>
-      <div className="mut">Comprar é aporte, não despesa. Vender: o lucro conta como receita e o prejuízo como despesa. Rendimentos de FIIs entram na próxima entrega.</div>
+      <div className="mut">Comprar é aporte, não despesa. Vender: o lucro conta como receita e o prejuízo como despesa. Rendimento recebido é receita e não muda o custo.</div>
     </>
   )
 }

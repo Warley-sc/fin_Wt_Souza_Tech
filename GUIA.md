@@ -223,7 +223,7 @@ Teste: Dívidas > cadastre R$ 1.000 em 4x de R$ 275 recebidos na conta corrente.
 - **Renda fixa e Tesouro:** lance quantidade 1 e preço = valor aplicado. Para ver o rendimento, use "Atualizar valor atual".
 - **Desfazer:** só a operação mais recente de cada ativo (assim o preço médio não fica errado). Operação não se edita.
 - **Painel:** mostra **Patrimônio líquido** = contas + investimentos − dívidas e cartões. O "Saldo nas contas" não inclui mais investimentos.
-- Limites desta parte: as operações precisam ser lançadas em ordem de data. Rendimentos de FIIs, simulador de aporte e gráficos de evolução chegam na próxima entrega.
+- Limites desta parte: as operações precisam ser lançadas em ordem de data. Rendimentos de FIIs e simulador chegaram na parte 2 (abaixo); gráfico de evolução do patrimônio fica para depois.
 
 ## Como atualizar (2 passos)
 
@@ -231,3 +231,22 @@ Teste: Dívidas > cadastre R$ 1.000 em 4x de R$ 275 recebidos na conta corrente.
 2. **Arquivos:** extraia o zip e copie o conteúdo de `wt-financas` por cima do projeto. Sem `npm install`. Depois `npm run dev`.
 
 Teste: Investimentos > cadastre uma instituição e um ativo. Compre 10 unidades a R$ 10,00. Veja o preço médio e o valor. Atualize a cotação para R$ 11,00 e veja o ganho. Confira o Patrimônio líquido no Painel.
+
+# Fase 4 (parte 2): rendimentos de FIIs e simulador de aporte
+
+## O que chegou
+
+- **Lançar rendimento:** Investimentos > ⋯ do ativo > **Lançar rendimento**. Informe o **valor por cota** (ex.: 0,09), a data do pagamento e a conta onde cai. Se deixar "cotas que recebem" vazio, o app usa as cotas que você tem hoje. Total = cotas x valor por cota.
+- **Já recebi** vira **receita** na hora (categoria "Rendimentos"). **Anunciado (a receber)** fica pendente e só entra no saldo quando você marcar como recebido em Lançamentos.
+- Rendimento **não muda o custo nem o preço médio** do investimento.
+- **Dividend yield 12 meses:** aparece em cada ativo que tem rendimentos. Conta = soma do valor por cota dos últimos 12 meses ÷ cotação atual (a que você informou). É **estimativa**: o passado não garante o futuro.
+- **Simulador de aporte:** informe ativo, verba e preço. Mostra quantas cotas inteiras dá para comprar, a sobra, o novo preço médio, quanto o ativo pesaria na carteira e uma renda mensal estimada. É só uma conta, **não é recomendação**.
+- Para apagar um rendimento, apague o lançamento dele em Lançamentos.
+- Fica para depois: gráfico de evolução do patrimônio (precisa guardar o valor mês a mês).
+
+## Como atualizar (2 passos)
+
+1. **SQL, uma vez** (precisa do SQL de investimentos já rodado): Supabase > SQL Editor > New query (vazia). Cole `supabase/migrations/20261210000001_fase4_proventos.sql` e clique em **Run**. Se aparecer "already exists", já rodou.
+2. **Arquivos:** extraia o zip e copie o conteúdo de `wt-financas` por cima do projeto. Sem `npm install`. Depois `npm run dev`.
+
+Teste: num FII com 100 cotas, lance rendimento de R$ 0,09 por cota. Entram R$ 9,00 de receita na conta. Lance outro como "Anunciado": o saldo não muda até marcar como recebido.

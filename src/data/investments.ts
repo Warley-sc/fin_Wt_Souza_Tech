@@ -1,12 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import type { Position, SecurityKind } from '../lib/invest'
+import type { Distribution, Position, SecurityKind } from '../lib/invest'
 import { supabase } from '../lib/supabase'
 import type { Env } from './balances'
 import { friendlyError } from './transactions'
 
 const needSql = (m: string) =>
   /schema cache|does not exist|Could not find/i.test(m)
-    ? 'Falta rodar o SQL 20261209000001_fase4_investimentos.sql no Supabase (SQL Editor).'
+    ? 'Falta rodar o SQL da Fase 4 no Supabase (SQL Editor): 20261209000001_fase4_investimentos.sql e 20261210000001_fase4_proventos.sql.'
     : /duplicate key|securities_owner_id_environment_name_key|accounts_owner_id_environment_name_key/i.test(m)
       ? 'Já existe um ativo ou conta com esse nome.'
       : /foreign key|violates/i.test(m)
@@ -48,9 +48,22 @@ export function useOps(securityId: string | undefined) {
   })
 }
 
+export function useDistributions(env: Env) {
+  return useQuery({
+    queryKey: ['distributions', env],
+    queryFn: async (): Promise<Distribution[]> => {
+      const { data, error } = await supabase.from('distribution_list')
+        .select('id, security_id, security_name, ticker, pay_date, per_share, quantity, total, status, transaction_id')
+        .eq('environment', env).order('pay_date', { ascending: false }).limit(500)
+      if (error) throw new Error(needSql(error.message))
+      return (data ?? []).map((r) => ({ ...(r as unknown as Distribution), per_share: Number(r.per_share), quantity: Number(r.quantity), total: Number(r.total) }))
+    },
+  })
+}
+
 export function useInvestActions() {
   const qc = useQueryClient()
-  const refresh = () => Promise.all(['positions', 'ops', 'balances', 'tx', 'report', 'upcoming'].map((k) => qc.invalidateQueries({ queryKey: [k] })))
+  const refresh = () => Promise.all(['positions', 'ops', 'distributions', 'balances', 'tx', 'report', 'upcoming'].map((k) => qc.invalidateQueries({ queryKey: [k] })))
   const fail = (e: { message: string } | null) => { if (e) throw new Error(needSql(e.message)) }
 
   const addInstitution = useMutation({
@@ -92,5 +105,13 @@ export function useInvestActions() {
       await refresh()
     },
   })
-  return { addInstitution, addSecurity, setActive, saveOp, undoOp, setQuote }
+  const saveDistribution = useMutation({
+    mutationFn: async (v: { security_id: string; pay_date: string; per_share: string; quantity: string | null; cash_account_id: string; status: 'pago' | 'pendente' }) => {
+      fail((await supabase.rpc('save_distribution', {
+        p_security_id: v.security_id, p_pay_date: v.pay_date, p_per_share: v.per_share, p_quantity: v.quantity, p_cash_account_id: v.cash_account_id, p_status: v.status,
+      })).error)
+      await refresh()
+    },
+  })
+  return { addInstitution, addSecurity, setActive, saveOp, undoOp, setQuote, saveDistribution }
 }
