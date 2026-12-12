@@ -7,6 +7,7 @@ import { Bens } from './Bens'
 import { Calendario } from './Calendario'
 import { Comparar } from './Comparar'
 import { Metas } from './Metas'
+import { Recorrencias } from './Recorrencias'
 import { Uso } from './Uso'
 import { Investimentos } from './Investimentos'
 import { Dividas } from './Dividas'
@@ -160,6 +161,8 @@ export function ScreenRouter() {
         <Dividas env={env} />
       ) : screen === 'investimentos' ? (
         <Investimentos env={env} />
+      ) : screen === 'recorrencias' ? (
+        <Recorrencias env={env} />
       ) : screen === 'metas' ? (
         <Metas env={env} />
       ) : screen === 'calendario' ? (

@@ -20,6 +20,11 @@ describe('validação do backup', () => {
     expect(r.ok).toBe(true)
     expect(r.counts.entries).toBe(4)
   })
+  it('backup antigo, sem a tabela de recorrências, continua válido', () => {
+    const a = clone() as unknown as { tables: Record<string, unknown>; checks: { counts: Record<string, number> } }
+    delete a.tables.recurrences; delete a.checks.counts.recurrences
+    expect(validateBackup(a).ok).toBe(true)
+  })
   it('recusa arquivo que não é do app', () => {
     expect(validateBackup({ app: 'outro' }).ok).toBe(false)
     expect(validateBackup(null).ok).toBe(false)

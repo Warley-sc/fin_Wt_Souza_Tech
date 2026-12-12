@@ -4,6 +4,7 @@ import { CASH_KINDS, DEBT_KINDS, useBalances, type Env } from '../data/balances'
 import { usePositions } from '../data/investments'
 import { useAssets } from '../data/assets'
 import { assetTotals } from '../lib/assets'
+import { useDailyRecurrences } from '../data/recurrences'
 import { useDailySnapshot, useSnapshots } from '../data/snapshots'
 import { NetWorthChart } from '../components/NetWorthChart'
 import { netWorthSeries } from '../lib/networth'
@@ -47,6 +48,7 @@ export function Painel({ env }: { env: Env | null }) {
   const positions = usePositions(env) // se o SQL de investimentos ainda não rodou, o painel segue sem eles
   const snaps = useSnapshots()
   const assets = useAssets(env) // sem o SQL de bens, o painel segue sem eles
+  useDailyRecurrences(!balances.isPending)
   useDailySnapshot(!balances.isPending && !positions.isPending)
   const [pickMonth, setPickMonth] = useState<string | null>(null)
   const [pickCat, setPickCat] = useState('')

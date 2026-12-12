@@ -34,7 +34,7 @@ beforeAll(async () => {
   await db.exec(sql('20261201000001_fase1_base.sql'))
   await as('authenticated', A); await db.exec('select public.bootstrap_user()')
   await as('postgres')
-  for (const f of ['20261202000001_fase2_lancamentos.sql', '20261202000002_fase2_comprovantes.sql', '20261204000001_fase2_orcamentos.sql', '20261205000001_fase3_cartoes_parcelas.sql', '20261208000001_fase3_dividas.sql', '20261209000001_fase4_investimentos.sql', '20261210000001_fase4_proventos.sql', '20261211000001_fase4_evolucao.sql', '20261212000001_fase5_bens.sql', '20261213000001_fase6_metas.sql', '20261214000001_fase7_backup.sql']) await db.exec(sql(f))
+  for (const f of ['20261202000001_fase2_lancamentos.sql', '20261202000002_fase2_comprovantes.sql', '20261204000001_fase2_orcamentos.sql', '20261205000001_fase3_cartoes_parcelas.sql', '20261208000001_fase3_dividas.sql', '20261209000001_fase4_investimentos.sql', '20261210000001_fase4_proventos.sql', '20261211000001_fase4_evolucao.sql', '20261212000001_fase5_bens.sql', '20261213000001_fase6_metas.sql', '20261214000001_fase7_backup.sql', '20261215000001_fase8_recorrencias.sql']) await db.exec(sql(f))
   await as('authenticated', A); await db.exec('select public.bootstrap_user()')
   await as('authenticated', B); await db.exec('select public.bootstrap_user()')
   await as('authenticated', A)
@@ -48,7 +48,7 @@ async function fails(run: () => Promise<unknown>, part: string) {
   expect(m, 'era esperado um erro').not.toBeNull()
   expect(m!.toLowerCase()).toContain(part.toLowerCase())
 }
-const TABLES = ['settings', 'payment_methods', 'accounts', 'categories', 'transactions', 'entries', 'attachments', 'budgets', 'installments', 'securities', 'security_ops', 'quotes', 'distributions', 'net_worth_snapshots', 'assets', 'asset_events', 'goals']
+const TABLES = ['settings', 'payment_methods', 'accounts', 'categories', 'transactions', 'entries', 'attachments', 'budgets', 'installments', 'securities', 'security_ops', 'quotes', 'distributions', 'net_worth_snapshots', 'assets', 'asset_events', 'goals', 'recurrences']
 
 // Mesmo formato do arquivo que o app baixa.
 async function makeBackup(): Promise<Record<string, any>> {
@@ -88,6 +88,7 @@ describe('backup e restauração', () => {
     await db.query(`select public.save_distribution($1::uuid,'2026-12-10'::date,0.09::numeric,null,$2::uuid,'pago')`, [sec, cc])
     await db.query(`select public.save_asset('PF','Monitor',null,null,'2026-12-05'::date,800::numeric,null,'novo',null,null,null,$1::uuid,null)`, [cc])
     await db.query(`insert into public.goals (environment, name, target_amount) values ('PF','Viagem',3000)`)
+    await db.query(`select public.save_recurrence('PF','despesa','Aluguel',1500::numeric,$1::uuid,null,'mensal',current_date,null)`, [cc])
     await db.query(`select public.take_net_worth_snapshot()`)
     before = { bal: await balanceByName(), cnt: await counts() }
     backup = await makeBackup()
@@ -138,6 +139,18 @@ describe('backup e restauração', () => {
     bad.checks.balances[k] = Number(bad.checks.balances[k]) + 5 // saldo "combina", mas o lançamento fica desbalanceado
     await fails(() => db.query(`select public.restore_backup($1::jsonb)`, [JSON.stringify(bad)]), 'somem zero')
     expect(Number((await one<{ n: string }>(`select count(*) n from public.transactions`)).n)).toBe(0)
+  })
+
+  it('backup antigo, de antes das recorrências, continua restaurando', async () => {
+    await wipe()
+    const old = structuredClone(backup)
+    delete old.tables.recurrences
+    // o backup antigo não tem os lançamentos gerados por recorrência, então refaz o arquivo sem eles
+    const gen = new Set(old.tables.transactions.filter((t: any) => t.notes === 'Gerado pela recorrência').map((t: any) => t.id))
+    old.tables.transactions = old.tables.transactions.filter((t: any) => !gen.has(t.id))
+    old.tables.entries = old.tables.entries.filter((e: any) => !gen.has(e.transaction_id))
+    await db.query(`select public.restore_backup($1::jsonb)`, [JSON.stringify(old)])
+    expect(Number((await one<{ n: string }>(`select count(*) n from public.recurrences`)).n)).toBe(0)
   })
 
   it('arquivo que não é do app, ou incompleto, é recusado', async () => {

@@ -2,7 +2,7 @@
 // A conferência refaz as contas sozinha: lançamentos que somam zero e saldo de cada conta igual ao registrado.
 export const BACKUP_TABLES = [
   'settings', 'payment_methods', 'accounts', 'categories', 'transactions', 'entries', 'attachments', 'budgets',
-  'installments', 'securities', 'security_ops', 'quotes', 'distributions', 'net_worth_snapshots', 'assets', 'asset_events', 'goals',
+  'installments', 'securities', 'security_ops', 'quotes', 'distributions', 'net_worth_snapshots', 'assets', 'asset_events', 'goals', 'recurrences',
 ] as const
 export type BackupTable = (typeof BACKUP_TABLES)[number]
 
@@ -10,7 +10,7 @@ export const TABLE_LABEL: Record<BackupTable, string> = {
   settings: 'Configurações', payment_methods: 'Meios de pagamento', accounts: 'Contas e cartões', categories: 'Categorias', transactions: 'Lançamentos',
   entries: 'Partidas do livro-razão', attachments: 'Comprovantes (dados)', budgets: 'Orçamentos', installments: 'Parcelas', securities: 'Ativos',
   security_ops: 'Compras e vendas de ativos', quotes: 'Cotações', distributions: 'Rendimentos', net_worth_snapshots: 'Fotos do patrimônio',
-  assets: 'Bens', asset_events: 'Manutenção de bens', goals: 'Metas',
+  assets: 'Bens', asset_events: 'Manutenção de bens', goals: 'Metas', recurrences: 'Recorrências',
 }
 
 type Row = Record<string, unknown>
@@ -40,6 +40,11 @@ export function validateBackup(data: unknown): Validation {
     return { ok: false, errors: ['Este arquivo não é um backup do WT finanças.'], counts, createdAt: null }
   }
   const tables = (d.tables ?? {}) as Record<string, unknown>
+  // backups feitos antes das recorrências não têm essa tabela: vale como vazia
+  if (tables.recurrences === undefined) {
+    tables.recurrences = []
+    if (d.checks?.counts) d.checks.counts.recurrences = 0
+  }
   for (const t of BACKUP_TABLES) {
     if (!Array.isArray(tables[t])) errors.push(`Falta a tabela “${TABLE_LABEL[t]}”.`)
     else counts[t] = (tables[t] as unknown[]).length

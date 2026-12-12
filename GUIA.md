@@ -350,3 +350,22 @@ Teste: Uso e backup > Baixar backup. Depois escolha o mesmo arquivo em "Conferir
 1. Crie um projeto novo no Supabase e rode todos os SQLs de `supabase/migrations`, na ordem das datas no nome.
 2. Crie seu usuário (Authentication > Users) e atualize o `.env` com a URL e a chave do projeto novo.
 3. Entre no app, vá em Uso e backup, escolha o arquivo e restaure.
+
+# Fase 8 (parte 1): contas fixas (recorrências)
+
+## O que chegou
+
+- **Contas fixas** (PF e CNPJ, no Menu): cadastre aluguel, internet, salário e o que se repete. Escolha se é despesa ou receita, valor, conta, categoria (opcional), se repete toda semana, todo mês ou todo ano, a primeira data e, se quiser, quando termina.
+- **Sem agendador:** ao abrir o Painel, o app cria os lançamentos dos **próximos 35 dias** como **pendentes**. Eles aparecem em Lançamentos e no Calendário, e você marca como pago ou recebido quando acontecer. Só aí o saldo muda.
+- **Sem repetir:** cada data é criada uma única vez, mesmo abrindo o app várias vezes ou em dois aparelhos.
+- **Datas:** dia 31 vira o último dia dos meses mais curtos (31/01, 28/02, 31/03). Se a primeira data já passou, o app começa na próxima data de hoje em diante e **não cria lançamentos atrasados**.
+- **Mudar valor** vale para as próximas. O que já foi criado como pendente fica com o valor antigo; edite em Lançamentos se precisar.
+- **Pausar** para de criar; **Reativar** cria o que faltar. **Apagar** a conta fixa não apaga os lançamentos já criados.
+- As contas fixas entram no **backup**. Backups antigos (da versão 0.13) continuam valendo.
+
+## Como atualizar (2 passos)
+
+1. **SQL, uma vez:** Supabase > SQL Editor > New query (vazia). Cole `supabase/migrations/20261215000001_fase8_recorrencias.sql` e clique em **Run**. Se aparecer "already exists", já rodou. Depois dele, o backup passa a exigir esta tabela, então rode antes de baixar o próximo backup.
+2. **Arquivos:** extraia o zip e copie o conteúdo de `wt-financas` por cima do projeto. Sem `npm install`. Depois `npm run dev`.
+
+Teste: Contas fixas > crie "Internet" de R$ 120,00, mensal, começando hoje. Abra Lançamentos: aparecem dois lançamentos pendentes (hoje e daqui a um mês). Abra de novo o Painel e confira que não duplicou. Marque o de hoje como pago e veja o saldo cair R$ 120,00.

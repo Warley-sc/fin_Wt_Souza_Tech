@@ -12,6 +12,7 @@ export const ENV_SCREENS: Array<[string, string]> = [
   ['dividas', 'Dívidas'],
   ['investimentos', 'Investimentos'],
   ['bens', 'Compras e bens'],
+  ['recorrencias', 'Contas fixas'],
   ['calendario', 'Calendário e projeção'],
   ['metas', 'Metas'],
 ]
