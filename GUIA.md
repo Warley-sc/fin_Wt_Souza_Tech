@@ -369,3 +369,40 @@ Teste: Uso e backup > Baixar backup. Depois escolha o mesmo arquivo em "Conferir
 2. **Arquivos:** extraia o zip e copie o conteúdo de `wt-financas` por cima do projeto. Sem `npm install`. Depois `npm run dev`.
 
 Teste: Contas fixas > crie "Internet" de R$ 120,00, mensal, começando hoje. Abra Lançamentos: aparecem dois lançamentos pendentes (hoje e daqui a um mês). Abra de novo o Painel e confira que não duplicou. Marque o de hoje como pago e veja o saldo cair R$ 120,00.
+
+# Fase 8 (parte 2): segurança, 2FA, apagar tudo e acabamento
+
+## O que chegou
+
+- **Auditoria de segurança automática** (testes que rodam a cada alteração): toda tabela tem RLS ligado e forçado e política amarrada ao seu usuário; quem não está logado não tem acesso a nada; as listas calculadas (views) respeitam o seu acesso; nenhuma linha pode mudar de dono; a chave `service_role` não existe no app. A auditoria achou duas arestas pequenas (listas com permissão de escrita herdada e uma função interna aberta). O SQL 20261216 fecha as duas. Nenhum dado seu muda.
+- **2FA (código do app autenticador):** em Configurações > Segurança. Depois de ativado, ao entrar o app pede o código de 6 números. E o banco também exige: sem o código, nem a senha sozinha abre os dados, mesmo pela API direta. Quem não ativar não muda nada.
+- **Apagar tudo:** em Configurações. Apaga todos os dados do app e os comprovantes, mantém o seu login e volta às contas e categorias iniciais. Exige digitar APAGAR TUDO. **Baixe um backup antes.**
+- **Carregamento mais rápido:** cada tela carrega só quando aberta.
+- **Conferência de todas as telas:** abri as 33 telas (PF, CNPJ e Geral) e não há botão do menu levando a tela vazia, em construção ou com erro.
+- **Instalar no celular:** o app tem ícone, nome e modo de tela cheia. No Chrome do Android: menu ⋮ > Instalar app. No iPhone (Safari): Compartilhar > Adicionar à Tela de Início. Ele precisa de internet para abrir; não funciona offline.
+- Não existem dados de exemplo no app. Se um dia quiser testar sem risco, crie outro projeto no Supabase.
+
+## Como atualizar (3 passos)
+
+1. **SQL de segurança, uma vez:** Supabase > SQL Editor > New query (vazia). Cole `supabase/migrations/20261216000001_fase8_seguranca.sql` e clique em **Run**.
+2. **SQL do 2FA e Apagar tudo, uma vez:** outra query vazia. Cole `supabase/migrations/20261217000001_fase8_2fa_apagar.sql` e clique em **Run**. Sem o 2FA ativado, isso não muda nada no uso.
+3. **Arquivos:** extraia o zip e copie o conteúdo de `wt-financas` por cima do projeto. Sem `npm install`. Depois `npm run dev`.
+
+## Como ativar o 2FA
+
+1. No Supabase, confira em Authentication > Sign In / Providers que o **MFA (TOTP)** está ligado. Em projetos novos já vem ligado.
+2. No app: Configurações > Segurança: 2FA > **Ativar 2FA**. Leia o QR code no app autenticador (Google Authenticator, Authy, 1Password...) e digite o código de 6 números.
+3. **Guarde a chave** que aparece junto do QR code num lugar seguro.
+4. Teste: saia do app e entre de novo. Ele deve pedir o código.
+
+**Se perder o celular do autenticador:** Supabase > Authentication > Users > seu usuário > remover o fator de autenticação. Depois você entra só com a senha.
+
+Tabelas novas que forem criadas no futuro precisam da mesma regra do 2FA. Os testes do projeto avisam se alguma ficar de fora.
+
+## Limitações conhecidas (o que o app não faz)
+
+- Não paga parte de uma fatura de cartão; pague a fatura inteira ou lance como parcela.
+- Operações de investimento precisam ser lançadas em ordem de data, e só a mais recente de cada ativo pode ser desfeita.
+- Cotações e rendimentos são informados por você (sem busca automática).
+- O backup não inclui as fotos e PDFs dos comprovantes.
+- O app precisa de internet.

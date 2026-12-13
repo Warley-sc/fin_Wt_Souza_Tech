@@ -7,6 +7,7 @@ import { configured } from './lib/supabase'
 import { lookClass, readCachedLook } from './lib/look'
 import { Shell } from './layout/Shell'
 import { Login } from './pages/Login'
+import { MfaChallenge } from './pages/MfaChallenge'
 import { ScreenRouter } from './pages/Pages'
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, refetchOnWindowFocus: false, retry: 1 } } })
@@ -23,6 +24,7 @@ function Gate() {
     )
   }
   if (status === 'out') return <Login />
+  if (status === 'mfa') return <MfaChallenge />
   return (
     <AppDataProvider>
       <PeriodProvider>

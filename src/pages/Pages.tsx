@@ -1,26 +1,29 @@
+import { lazy, Suspense } from 'react'
 import { Navigate, useOutletContext } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider'
 import { useApp } from '../data/AppData'
 import { ASSET_KINDS, useBalances, type Balance } from '../data/balances'
 import { PeriodBar } from '../components/PeriodBar'
-import { Bens } from './Bens'
-import { Calendario } from './Calendario'
-import { Comparar } from './Comparar'
-import { Metas } from './Metas'
-import { Recorrencias } from './Recorrencias'
-import { Uso } from './Uso'
-import { Investimentos } from './Investimentos'
-import { Dividas } from './Dividas'
-import { Cartoes } from './Cartoes'
-import { Categorias } from './Categorias'
-import { Orcamentos } from './Orcamentos'
-import { Comprovantes } from './Comprovantes'
-import { Historico } from './Historico'
-import { Lancamentos } from './Lancamentos'
 import { Painel } from './Painel'
 import { ACCENTS } from '../lib/look'
 import { formatBRL } from '../lib/money'
 import { PHASE, SCOPE_LABEL, type Scope } from '../layout/nav'
+
+const Bens = lazy(() => import('./Bens').then((m) => ({ default: m.Bens })))
+const Calendario = lazy(() => import('./Calendario').then((m) => ({ default: m.Calendario })))
+const Comparar = lazy(() => import('./Comparar').then((m) => ({ default: m.Comparar })))
+const Metas = lazy(() => import('./Metas').then((m) => ({ default: m.Metas })))
+const Recorrencias = lazy(() => import('./Recorrencias').then((m) => ({ default: m.Recorrencias })))
+const Seguranca = lazy(() => import('./Seguranca').then((m) => ({ default: m.Seguranca })))
+const Uso = lazy(() => import('./Uso').then((m) => ({ default: m.Uso })))
+const Investimentos = lazy(() => import('./Investimentos').then((m) => ({ default: m.Investimentos })))
+const Dividas = lazy(() => import('./Dividas').then((m) => ({ default: m.Dividas })))
+const Cartoes = lazy(() => import('./Cartoes').then((m) => ({ default: m.Cartoes })))
+const Categorias = lazy(() => import('./Categorias').then((m) => ({ default: m.Categorias })))
+const Orcamentos = lazy(() => import('./Orcamentos').then((m) => ({ default: m.Orcamentos })))
+const Comprovantes = lazy(() => import('./Comprovantes').then((m) => ({ default: m.Comprovantes })))
+const Historico = lazy(() => import('./Historico').then((m) => ({ default: m.Historico })))
+const Lancamentos = lazy(() => import('./Lancamentos').then((m) => ({ default: m.Lancamentos })))
 
 type Ctx = { scope: Scope | null; screen: string; title: string | null }
 
@@ -125,6 +128,7 @@ function Config() {
           Sair deste aparelho
         </button>
       </section>
+      <Seguranca />
     </>
   )
 }
@@ -184,7 +188,7 @@ export function ScreenRouter() {
   return (
     <div className="page">
       <Header title={screen === 'consolidado' ? 'Visão consolidada' : title} pill={pill} period={period} />
-      {body}
+      <Suspense fallback={<div className="mut" role="status">Carregando…</div>}>{body}</Suspense>
     </div>
   )
 }
