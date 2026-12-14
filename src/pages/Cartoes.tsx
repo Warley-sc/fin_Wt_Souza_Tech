@@ -2,8 +2,12 @@ import { useState } from 'react'
 import { Statements } from '../components/Statements'
 import { useBalances, type Env } from '../data/balances'
 import { useCardActions, useCards, useInstallments } from '../data/cards'
-import { groupStatements } from '../lib/cards'
+import { useQuery } from '@tanstack/react-query'
+import { CreditDebitChart } from '../components/CreditDebitChart'
+import { fetchAllTransactions } from '../data/transactions'
+import { creditVsDebit, groupStatements } from '../lib/cards'
 import { formatBRL, sumBRL } from '../lib/money'
+import { addMonths, dayMonth, monthEnd, monthOf, todayBR } from '../lib/period'
 
 export function Cartoes({ env }: { env: Env }) {
   const cards = useCards(env)
@@ -16,6 +20,12 @@ export function Cartoes({ env }: { env: Env }) {
   const [editing, setEditing] = useState<string | null>(null)
   const [days, setDays] = useState<{ c: string; d: string }>({ c: '', d: '' })
   const [showPaid, setShowPaid] = useState(false)
+  const m0 = monthOf(todayBR())
+  const months = [-5, -4, -3, -2, -1, 0].map((n) => addMonths(m0, n))
+  const spend = useQuery({
+    queryKey: ['tx', 'credit-debit', env, months[0]],
+    queryFn: () => fetchAllTransactions(env, months[0], monthEnd(m0)),
+  })
   const [ok, setOk] = useState('')
   const [error, setError] = useState('')
   const result = (m: string, e: string) => { setOk(m); setError(e) }
@@ -35,6 +45,7 @@ export function Cartoes({ env }: { env: Env }) {
     return run(async () => { await actions.updateCard.mutateAsync({ id, closing_day: Number(days.c), due_day: Number(days.d) }); setEditing(null) }, 'Dias atualizados. Vale para as próximas compras.')
   }
 
+  const cashAccounts = (balances.data ?? []).filter((b) => b.environment === env && (b.kind === 'carteira' || b.kind === 'caixa'))
   const all = inst.data ?? []
   const debtOf = (accountId: string) => -(balances.data?.find((b) => b.account_id === accountId)?.balance ?? 0)
   const loading = cards.isPending || inst.isPending || balances.isPending
@@ -73,14 +84,51 @@ export function Cartoes({ env }: { env: Env }) {
       {loading && <div className="mut" role="status">Carregando…</div>}
       {failed && <div className="err" role="alert">Não consegui carregar. {(failed as Error).message}</div>}
 
+      {!loading && !failed && (
+        <>
+          <h2 style={{ margin: 0 }}>Cartão de débito</h2>
+          {(balances.data ?? []).filter((b) => b.environment === env && b.kind === 'banco').length === 0 && <section className="card mut">Cadastre uma conta bancária em Contas e carteiras: o débito sai direto dela.</section>}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
+            {(balances.data ?? []).filter((b) => b.environment === env && b.kind === 'banco').map((b) => (
+              <div className="plastic" key={b.account_id}>
+                <svg viewBox="0 0 340 214" preserveAspectRatio="none" aria-hidden="true"><rect width="340" height="214" style={{ fill: 'var(--h2)' }} /><path d="M0 170C90 90 200 220 340 70V214H0Z" style={{ fill: 'var(--h3)' }} /><path d="M0 196C110 130 220 230 340 120V214H0Z" style={{ fill: 'var(--c3)' }} opacity=".8" /><rect x="24" y="66" width="46" height="34" rx="7" fill="#E5E7EB" /><path d="M24 77h14v12H24M70 77H56v12h14M38 66v34M56 66v34" stroke="#4B5563" fill="none" /></svg>
+                <div style={{ left: 24, top: 20, right: 24, fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>DÉBITO · {b.name}</div>
+                <div style={{ left: 24, bottom: 18 }}><span style={{ fontSize: 11 }}>Saldo na conta</span><br /><strong style={{ fontSize: 20 }}>{formatBRL(b.balance)}</strong></div>
+              </div>
+            ))}
+          </div>
+          <h2 style={{ margin: 0 }}>Dinheiro em espécie</h2>
+          {cashAccounts.length === 0 && <section className="card mut">Cadastre uma carteira em Contas e carteiras.</section>}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
+            {cashAccounts.map((b) => (
+              <div className="plastic" key={b.account_id} style={{ background: 'var(--h1)' }}>
+                <svg viewBox="0 0 340 214" preserveAspectRatio="none" aria-hidden="true"><rect width="340" height="214" style={{ fill: 'var(--h2)' }} /><rect x="22" y="44" width="296" height="126" rx="12" style={{ fill: 'var(--c4)' }} /><rect x="32" y="54" width="276" height="106" rx="8" fill="none" style={{ stroke: 'var(--h3)' }} strokeWidth="2" strokeDasharray="5 4" /><circle cx="170" cy="107" r="34" style={{ fill: 'var(--c2)' }} /><text x="170" y="118" textAnchor="middle" fontSize="28" fontWeight="700" style={{ fill: 'var(--h1)' }}>R$</text></svg>
+                <div style={{ left: 24, top: 14, right: 24, fontWeight: 700, fontSize: 13, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{b.name}</div>
+                <div style={{ left: 24, bottom: 10 }}><span style={{ fontSize: 11 }}>Em mãos </span><strong style={{ fontSize: 16 }}>{formatBRL(b.balance)}</strong></div>
+              </div>
+            ))}
+          </div>
+          <section className="card">
+            <h2>Crédito, débito e dinheiro · últimos 6 meses</h2>
+            {spend.isPending ? <div className="mut" role="status">Carregando…</div> : spend.error ? <div className="err" role="alert">Não consegui carregar os gastos.</div> : (
+              <CreditDebitChart data={creditVsDebit(spend.data ?? [], new Set((cards.data ?? []).map((c) => c.id)), months, new Set(cashAccounts.map((b) => b.account_id)))} />
+            )}
+            <div className="mut" style={{ fontSize: 12, marginTop: 8 }}>Crédito: compras no cartão, pela data da compra. Débito: despesas pagas com a forma “Débito”. Dinheiro: despesas pagas em espécie.</div>
+          </section>
+          <h2 style={{ margin: 0 }}>Cartão de crédito</h2>
+        </>
+      )}
       {!loading && !failed && (cards.data ?? []).filter((c) => c.active).length === 0 && <section className="card">Nenhum cartão cadastrado.</section>}
-      {!loading && !failed && (cards.data ?? []).filter((c) => c.active).map((c) => (
+      {!loading && !failed && (cards.data ?? []).filter((c) => c.active).map((c) => {
+        const cur = [...open(c.id)].sort((a, b) => a.due_on.localeCompare(b.due_on))[0]
+        return (
         <section className="card" key={c.id} style={{ padding: '6px 20px 10px' }}>
           <div className="plastic" style={{ marginTop: 14 }}>
             <svg viewBox="0 0 340 214" preserveAspectRatio="none" aria-hidden="true"><rect width="340" height="214" style={{ fill: 'var(--h1)' }} /><circle cx="300" cy="20" r="130" style={{ fill: 'var(--h3)' }} opacity=".75" /><circle cx="330" cy="200" r="100" style={{ fill: 'var(--c2)' }} opacity=".45" /><rect x="24" y="66" width="46" height="34" rx="7" fill="#FCD34D" /><path d="M24 77h14v12H24M70 77H56v12h14M38 66v34M56 66v34" stroke="#92400E" fill="none" /><path d="M84 72q8 11 0 22M92 68q13 15 0 30M100 64q18 19 0 38" stroke="#FFFFFF" strokeWidth="2" fill="none" /></svg>
             <div style={{ left: 24, top: 20, fontWeight: 700, right: 24, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.name}</div>
             <div style={{ left: 24, top: '56%', fontSize: 12 }}>Fecha dia {c.closing_day ?? '?'} · vence dia {c.due_day ?? '?'}</div>
-            <div style={{ left: 24, bottom: 18 }}><span style={{ fontSize: 11 }}>Fatura atual</span><br /><strong style={{ fontSize: 20 }}>{formatBRL(debtOf(c.id))}</strong></div>
+            <div style={{ left: 24, bottom: 18 }}><span style={{ fontSize: 11 }}>Fatura atual{cur ? ` · vence ${dayMonth(cur.due_on)}` : ''}</span><br /><strong style={{ fontSize: 20 }}>{formatBRL(cur?.total ?? 0)}</strong></div>
+            <div style={{ right: 22, bottom: 20, fontSize: 11, textAlign: 'right' }}>Total em aberto<br /><strong style={{ fontSize: 13 }}>{formatBRL(debtOf(c.id))}</strong></div>
           </div>
           <div className="row" style={{ flexWrap: 'wrap' }}>
             <div style={{ flex: '1 1 200px' }}>
@@ -109,7 +157,8 @@ export function Cartoes({ env }: { env: Env }) {
             <Statements list={paid(c.id)} env={env} empty="" onResult={result} />
           </>)}
         </section>
-      ))}
+        )
+      })}
 
       {!loading && !failed && owed.length > 0 && owedAccount && (
         <section className="card" style={{ padding: '6px 20px' }}>

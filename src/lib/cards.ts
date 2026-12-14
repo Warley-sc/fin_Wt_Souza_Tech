@@ -62,3 +62,24 @@ export function groupStatements(list: Instalment[]): Statement[] {
   }
   return [...map.values()].sort((a, b) => a.due_on.localeCompare(b.due_on) || a.account_name.localeCompare(b.account_name))
 }
+
+// Gastos por mês: no cartão de crédito x no débito (só despesas).
+export type CreditDebitMonth = { month: string; credit: number; debit: number; cash: number }
+export function creditVsDebit(
+  list: Array<{ kind: string; occurred_on: string; amount: number; account_id: string | null; payment_method: string | null }>,
+  cardIds: Set<string>,
+  months: string[],
+  cashIds: Set<string> = new Set(),
+): CreditDebitMonth[] {
+  const cents = (v: number) => Math.round(v * 100)
+  const rows = months.map((month) => ({ month, credit: 0, debit: 0, cash: 0 }))
+  for (const t of list) {
+    if (t.kind !== 'despesa') continue
+    const row = rows.find((r) => r.month === `${t.occurred_on.slice(0, 7)}-01`)
+    if (!row) continue
+    if (t.account_id && cardIds.has(t.account_id)) row.credit += cents(t.amount)
+    else if (t.payment_method && /d[eé]bito/i.test(t.payment_method)) row.debit += cents(t.amount)
+    else if ((t.account_id && cashIds.has(t.account_id)) || (t.payment_method && /dinheiro/i.test(t.payment_method))) row.cash += cents(t.amount)
+  }
+  return rows.map((r) => ({ month: r.month, credit: r.credit / 100, debit: r.debit / 100, cash: r.cash / 100 }))
+}

@@ -418,3 +418,15 @@ Sem SQL. Copie os arquivos por cima e rode `npm run dev`.
 
 ## Ícones no topo (0.16.1)
 Sem SQL. Menu, PF e PJ viram ícones em círculos. "Geral" fica dentro do menu.
+
+## Fatura no cartão (0.16.2)
+Sem SQL. O desenho do cartão agora mostra a **fatura atual** (a próxima a vencer, com a data) e, separado, o **total em aberto** (todas as parcelas que faltam).
+
+## Cartão de débito e gráfico (0.17.0)
+Sem SQL. Copie os arquivos por cima e rode `npm run dev`. Em Cartões aparece um cartão de débito por conta bancária (saldo da conta) e o gráfico Crédito x débito dos últimos 6 meses.
+
+## Dinheiro em espécie (0.17.1)
+Sem SQL. Em Cartões aparece a carteira (dinheiro em mãos) e o gráfico ganhou a barra "Dinheiro".
+
+## Publicar na Vercel (0.17.2)
+O arquivo `vercel.json` já cuida das rotas. Passo a passo no chat.
