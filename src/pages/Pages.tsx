@@ -4,6 +4,7 @@ import { useAuth } from '../auth/AuthProvider'
 import { useApp } from '../data/AppData'
 import { ASSET_KINDS, useBalances, type Balance } from '../data/balances'
 import { PeriodBar } from '../components/PeriodBar'
+import { Switch } from '../components/Switch'
 import { Painel } from './Painel'
 import { ACCENTS } from '../lib/look'
 import { formatBRL } from '../lib/money'
@@ -87,9 +88,7 @@ function Config() {
   const toggle = (label: string, on: boolean, go: () => void) => (
     <div className="row">
       <span>{label}</span>
-      <button className={`btn ${on ? 'on' : ''}`} role="switch" aria-checked={on} aria-label={label} onClick={go}>
-        {on ? 'Ligado' : 'Desligado'}
-      </button>
+      <Switch on={on} label={label} onChange={go} />
     </div>
   )
   return (

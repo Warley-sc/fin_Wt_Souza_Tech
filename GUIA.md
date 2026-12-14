@@ -406,3 +406,15 @@ Tabelas novas que forem criadas no futuro precisam da mesma regra do 2FA. Os tes
 - Cotações e rendimentos são informados por você (sem busca automática).
 - O backup não inclui as fotos e PDFs dos comprovantes.
 - O app precisa de internet.
+
+## Ajuste visual (0.15.1)
+Sem SQL. Só copie os arquivos por cima e rode `npm run dev`. Cartões agora aparecem como cartão de crédito (nome, dias e fatura atual, sem número) e a barra de rolagem fica na borda da janela.
+
+## Menu enxuto (0.16.0)
+Sem SQL. Copie os arquivos por cima e rode `npm run dev`.
+- Topo: Menu, escolha PF / PJ / Geral, logo, botão liga/desliga do tema escuro e engrenagem (Configurações).
+- O menu lista só as telas da visão escolhida. "Sair" fica dentro de Configurações.
+- Todas as opções de Configurações agora são botões liga/desliga.
+
+## Ícones no topo (0.16.1)
+Sem SQL. Menu, PF e PJ viram ícones em círculos. "Geral" fica dentro do menu.

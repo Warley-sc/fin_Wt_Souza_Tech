@@ -33,7 +33,7 @@ a{color:var(--acc)}a:hover{color:var(--tx)}
 .gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
 .viewer{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.92);color:#FFFFFF;display:flex;flex-direction:column;gap:12px;padding:16px;box-sizing:border-box}
 .viewer img{flex:1;min-height:0;width:100%;object-fit:contain}
-.main{flex:1;min-width:0;min-height:0;width:100%;max-width:1040px;margin:0 auto;overflow-y:auto;padding:28px 24px;display:flex;flex-direction:column;gap:22px;box-sizing:border-box}
+.main{flex:1;min-width:0;min-height:0;width:100%;max-width:none;margin:0;overflow-y:auto;padding:28px max(24px,calc((100% - 1040px)/2 + 24px));display:flex;flex-direction:column;gap:22px;box-sizing:border-box;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 .main>*{flex-shrink:0}
 .nav{font:inherit;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:transparent;color:var(--mut);text-align:left;cursor:pointer;display:flex;align-items:center;gap:10px}
 .nav:hover{background:var(--card2);color:var(--tx)}
@@ -88,3 +88,25 @@ a.nav{text-decoration:none;box-sizing:border-box}
 .shot .thumb{width:100%;height:100%;border:0;border-radius:0}
 .thumb{display:flex;align-items:center;justify-content:center;color:var(--tx);font:inherit}
 @media print{.topbar,.bottom,.side,.shade,.noprint{display:none!important}.app{height:auto;overflow:visible;--bg:#fff;--card:#fff;--card2:#f3f3f5;--tx:#111;--mut:#555;--line:#ccc}.main{overflow:visible;max-width:none;padding:0}.hero{background:#fff;color:#111;box-shadow:none;border:1px solid #ccc}.hero *{color:#111!important}}
+
+
+/* ---- topo enxuto: visão, tema e engrenagem ---- */
+.seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;flex:none}
+.seg button{font:inherit;min-height:44px;padding:0 14px;border:0;background:transparent;color:var(--tx);cursor:pointer}
+.seg button.on{background:var(--pri);color:#FFFFFF;font-weight:600}
+.seg button:focus-visible,.sw:focus-visible,.gear:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.sw{position:relative;flex:none;width:48px;height:28px;padding:0;border-radius:99px;border:1px solid var(--line);background:var(--card2);cursor:pointer}
+.sw .knob{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--mut);transition:transform .15s}
+.sw.on{background:var(--pri);border-color:var(--pri);font-weight:inherit}
+.sw.on .knob{transform:translateX(20px);background:#FFFFFF}
+.gear{flex:none;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:12px;border:1px solid var(--line);color:var(--tx);background:var(--card);text-decoration:none}
+.gear.on{background:var(--pri);border-color:var(--pri);color:#FFFFFF}
+@media (max-width:560px){.brand-link{display:none}.topbar{gap:8px;padding:0 8px}.topbar>.btn{padding:0 10px}.seg button{padding:0 9px}.topbar .sw{margin-left:auto}}
+
+/* ---- ícones em círculos ---- */
+.circ{flex:none;width:44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--tx);cursor:pointer;text-decoration:none}
+.circ.on{background:var(--pri);border-color:var(--pri);color:#FFFFFF}
+.circs{display:flex;gap:8px}
+.circ:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.gear{border-radius:50%}
+@media (max-width:560px){.circs{gap:6px}}

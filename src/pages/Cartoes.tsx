@@ -75,7 +75,13 @@ export function Cartoes({ env }: { env: Env }) {
 
       {!loading && !failed && (cards.data ?? []).filter((c) => c.active).length === 0 && <section className="card">Nenhum cartão cadastrado.</section>}
       {!loading && !failed && (cards.data ?? []).filter((c) => c.active).map((c) => (
-        <section className="card" key={c.id} style={{ padding: '6px 20px' }}>
+        <section className="card" key={c.id} style={{ padding: '6px 20px 10px' }}>
+          <div className="plastic" style={{ marginTop: 14 }}>
+            <svg viewBox="0 0 340 214" preserveAspectRatio="none" aria-hidden="true"><rect width="340" height="214" style={{ fill: 'var(--h1)' }} /><circle cx="300" cy="20" r="130" style={{ fill: 'var(--h3)' }} opacity=".75" /><circle cx="330" cy="200" r="100" style={{ fill: 'var(--c2)' }} opacity=".45" /><rect x="24" y="66" width="46" height="34" rx="7" fill="#FCD34D" /><path d="M24 77h14v12H24M70 77H56v12h14M38 66v34M56 66v34" stroke="#92400E" fill="none" /><path d="M84 72q8 11 0 22M92 68q13 15 0 30M100 64q18 19 0 38" stroke="#FFFFFF" strokeWidth="2" fill="none" /></svg>
+            <div style={{ left: 24, top: 20, fontWeight: 700, right: 24, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.name}</div>
+            <div style={{ left: 24, top: '56%', fontSize: 12 }}>Fecha dia {c.closing_day ?? '?'} · vence dia {c.due_day ?? '?'}</div>
+            <div style={{ left: 24, bottom: 18 }}><span style={{ fontSize: 11 }}>Fatura atual</span><br /><strong style={{ fontSize: 20 }}>{formatBRL(debtOf(c.id))}</strong></div>
+          </div>
           <div className="row" style={{ flexWrap: 'wrap' }}>
             <div style={{ flex: '1 1 200px' }}>
               <h2 style={{ fontSize: 16, margin: 0 }}>{c.name}</h2>
