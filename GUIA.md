@@ -17,24 +17,28 @@ Fica para depois: segundo fator (2FA) no login, lançamentos, anexos, painel com
 ## Parte 1 · Supabase (no navegador)
 
 ### 1. Criar o projeto
+
 1. Entre em supabase.com e crie a conta (pode ser com o GitHub).
 2. **New project**. Nome: `wt-financas`. Região: **South America (São Paulo)**. Plano: **Free**.
 3. Crie a senha do banco e **guarde num lugar seguro** (gerenciador de senhas). O app não usa essa senha.
 4. Espere uns minutos até o projeto ficar pronto.
 
 ### 2. Desligar o cadastro público
+
 1. No menu à esquerda: **Authentication**.
 2. Abra **Sign In / Providers** (também aparece como "Providers").
 3. Na configuração geral, **desligue "Allow new users to sign up"** e salve.
-Assim, ninguém consegue criar conta sozinho. Só entra quem você criar.
+   Assim, ninguém consegue criar conta sozinho. Só entra quem você criar.
 
 ### 3. Criar o seu usuário
+
 1. **Authentication > Users > Add user > Create new user**.
 2. Digite o seu e-mail e uma **senha forte e única**.
 3. Marque **Auto Confirm User** (para não depender de e-mail de confirmação).
 4. Confirme.
 
 ### 4. Criar as tabelas (rodar o SQL)
+
 1. Menu **SQL Editor > New query**.
 2. Abra o arquivo `supabase/migrations/20261201000001_fase1_base.sql`, copie **tudo** e cole no editor.
 3. Clique em **Run**. O esperado é "Success. No rows returned".
@@ -43,6 +47,7 @@ Assim, ninguém consegue criar conta sozinho. Só entra quem você criar.
 Se aparecer erro, copie a mensagem inteira e me mande.
 
 ### 5. Copiar o endereço e a chave pública
+
 1. Clique em **Connect** no topo do projeto, ou abra **Settings > API Keys**.
 2. Copie:
    - **Project URL** (algo como `https://abcdefgh.supabase.co`)
@@ -68,6 +73,7 @@ npm run dev
 Abra o endereço que aparecer (normalmente http://localhost:5173), entre com o e-mail e a senha do passo 3.
 
 No primeiro login o app cria, uma única vez, as contas e categorias iniciais:
+
 - PF: Conta corrente, Poupança, Carteira (dinheiro)
 - CNPJ: Conta do negócio, Caixa (dinheiro)
 
@@ -82,11 +88,11 @@ O `npm run dev` e o `npm run build` já recusam rodar se encontrarem `service_ro
 
 ## Comandos
 
-| Comando | Para que serve |
-|---|---|
-| `npm run dev` | abrir o app para desenvolver |
+| Comando         | Para que serve                       |
+| --------------- | ------------------------------------ |
+| `npm run dev`   | abrir o app para desenvolver         |
 | `npm run build` | gerar a versão final na pasta `dist` |
-| `npm run check` | segurança, tipos, lint e testes |
+| `npm run check` | segurança, tipos, lint e testes      |
 
 ## Publicar (quando quiser)
 
@@ -95,7 +101,6 @@ Cloudflare Pages (ou similar), site estático: comando de build `npm run build`,
 ## Se esquecer a senha
 
 Não há "esqueci minha senha" no app (é de uso só seu). Para trocar: Supabase > Authentication > Users > os três pontos do seu usuário > enviar link de recuperação ou definir nova senha.
-
 
 ---
 
@@ -114,16 +119,19 @@ Ainda não existem (próximas entregas): orçamentos e categorias editáveis. Pa
 ## Como atualizar (passo a passo)
 
 ### 1. Rodar o SQL novo no Supabase
+
 1. **SQL Editor > New query** (uma aba vazia).
 2. Abra `supabase/migrations/20261202000001_fase2_lancamentos.sql`, copie tudo, cole e clique em **Run**.
 3. O esperado é "Success. No rows returned". Rode **uma vez só**: se rodar de novo, aparece "already exists" e nada é estragado.
 
 ### 2. Atualizar os arquivos do app
+
 1. Extraia o novo `wt-financas.zip` numa pasta qualquer.
 2. Copie o **conteúdo** da pasta `wt-financas` e cole por cima da pasta do seu projeto, aceitando substituir os arquivos. O seu `.env` e a pasta `node_modules` não vêm no zip, então continuam como estão.
 3. No terminal, na pasta do projeto: `npm install` (rápido; só confirma que está tudo instalado) e depois `npm run dev`.
 
 ### 3. Testar
+
 1. Entre no app. Em **Pessoa Física > Lançamentos**, clique em **+ Novo lançamento**.
 2. Crie uma despesa (ex.: Mercado, R$ 50,00) e uma receita. O **Painel** muda e o **saldo da conta** acompanha.
 3. Crie uma despesa como **Pendente** (em "Mais opções"). Ela entra em "Próximos vencimentos" e **não mexe no saldo** até você clicar em **Marcar pago**.
@@ -131,7 +139,6 @@ Ainda não existem (próximas entregas): orçamentos e categorias editáveis. Pa
 5. Confira a Visão consolidada (Menu > Geral).
 
 Se aparecer "Falta rodar o SQL da fase 2", o passo 1 não foi feito.
-
 
 # Fase 2 (parte 2): Histórico, Comprovantes e exportação CSV
 
@@ -145,13 +152,16 @@ Se aparecer "Falta rodar o SQL da fase 2", o passo 1 não foi feito.
 ## Como atualizar (2 passos)
 
 ### 1. Rodar o SQL novo, uma vez
+
 1. No Supabase: **SQL Editor > New query** (aba vazia).
 2. Abra `supabase/migrations/20261202000002_fase2_comprovantes.sql`, copie tudo, cole e clique em **Run**. Esperado: "Success. No rows returned".
 
 ### 2. Copiar os arquivos
+
 Extraia o zip e copie o **conteúdo** da pasta `wt-financas` por cima do projeto, aceitando substituir. Não precisa `npm install` (nada novo foi instalado). Depois: `npm run dev`.
 
 ### Testar
+
 1. **Lançamentos > Novo lançamento**, escolha um arquivo em "Comprovante" e salve. Abra o lançamento (⋯): a miniatura aparece.
 2. **Comprovantes** mostra a galeria. **Histórico > Exportar CSV** baixa a planilha.
 
@@ -177,8 +187,8 @@ Teste: Menu > Orçamentos > "Definir limite" em uma categoria. Menu > Categorias
 
 - **Cartões e parcelas** (PF e CNPJ, no Menu): cadastre o cartão só com **nome, dia de fechamento e dia de vencimento**. Nunca digite número, validade nem CVV.
 - **Compra no cartão ou parcelada**: Lançamentos > Novo lançamento > Despesa > **Como foi pago**:
-  - *Cartão de crédito*: escolha o cartão e as parcelas. O app calcula a fatura em que cai cada parcela (compra até o dia do fechamento entra na fatura do mês).
-  - *Parcelado sem cartão*: PIX, boleto ou dinheiro em várias vezes. Você informa o vencimento da 1ª parcela.
+  - _Cartão de crédito_: escolha o cartão e as parcelas. O app calcula a fatura em que cai cada parcela (compra até o dia do fechamento entra na fatura do mês).
+  - _Parcelado sem cartão_: PIX, boleto ou dinheiro em várias vezes. Você informa o vencimento da 1ª parcela.
 - **A compra conta inteira como despesa na data da compra.** As parcelas são valores a pagar. R$ 100 em 3x vira 33,34 + 33,33 + 33,33.
 - **Pagar a fatura** (ou as parcelas a pagar): em Cartões e parcelas, abra a fatura (⋯), clique em Pagar, escolha a conta e a data. Reduz a dívida e tira da conta. **Não é nova despesa.** Para desfazer: "Mostrar faturas pagas" > Desfazer pagamento.
 - O **Painel** mostra "Falta pagar em cartões e parcelas". O "Saldo nas contas" não inclui cartões.
@@ -276,7 +286,7 @@ Teste: abra o Painel. Amanhã, abra de novo e o gráfico aparece com dois pontos
   - **Criar a despesa agora:** o app lança a despesa da compra na conta que você escolher.
   - **Já lancei a despesa:** o bem se liga a uma despesa que já existe (a lista mostra só as que ainda não têm bem). Nada é lançado de novo.
   - **Não lançar:** o bem fica só no inventário.
-  Uma despesa serve a um bem só. Se comprou dois itens numa nota, cadastre os dois e ligue um a cada despesa, ou crie despesas separadas.
+    Uma despesa serve a um bem só. Se comprou dois itens numa nota, cadastre os dois e ligue um a cada despesa, ou crie despesas separadas.
 - **Garantia:** o app mostra quantos dias faltam e avisa em amarelo quando faltam 60 dias ou menos, e em vermelho quando venceu.
 - **Documentos:** a nota e a garantia são os comprovantes da despesa ligada. Abra o ⋯ do bem para enviar ou ver. Sem despesa ligada, não há onde guardar o arquivo.
 - **Manutenção:** registre o que foi feito, a data e o custo. O custo é só uma anotação; se pagou, lance a despesa em Lançamentos.
@@ -408,25 +418,33 @@ Tabelas novas que forem criadas no futuro precisam da mesma regra do 2FA. Os tes
 - O app precisa de internet.
 
 ## Ajuste visual (0.15.1)
+
 Sem SQL. Só copie os arquivos por cima e rode `npm run dev`. Cartões agora aparecem como cartão de crédito (nome, dias e fatura atual, sem número) e a barra de rolagem fica na borda da janela.
 
 ## Menu enxuto (0.16.0)
+
 Sem SQL. Copie os arquivos por cima e rode `npm run dev`.
+
 - Topo: Menu, escolha PF / PJ / Geral, logo, botão liga/desliga do tema escuro e engrenagem (Configurações).
 - O menu lista só as telas da visão escolhida. "Sair" fica dentro de Configurações.
 - Todas as opções de Configurações agora são botões liga/desliga.
 
 ## Ícones no topo (0.16.1)
+
 Sem SQL. Menu, PF e PJ viram ícones em círculos. "Geral" fica dentro do menu.
 
 ## Fatura no cartão (0.16.2)
+
 Sem SQL. O desenho do cartão agora mostra a **fatura atual** (a próxima a vencer, com a data) e, separado, o **total em aberto** (todas as parcelas que faltam).
 
 ## Cartão de débito e gráfico (0.17.0)
+
 Sem SQL. Copie os arquivos por cima e rode `npm run dev`. Em Cartões aparece um cartão de débito por conta bancária (saldo da conta) e o gráfico Crédito x débito dos últimos 6 meses.
 
 ## Dinheiro em espécie (0.17.1)
+
 Sem SQL. Em Cartões aparece a carteira (dinheiro em mãos) e o gráfico ganhou a barra "Dinheiro".
 
 ## Publicar na Vercel (0.17.2)
+
 O arquivo `vercel.json` já cuida das rotas. Passo a passo no chat.
